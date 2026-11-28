@@ -9,7 +9,7 @@ const { chromium, devices } = require('playwright'); let f = 0; const ok = (n, c
   const sites = () => p.evaluate(() => JSON.parse(localStorage.getItem('wifizone-sites') || 'null')), txt = sel => p.innerText(sel);
   await p.goto(BASE + '/index.html'); await p.waitForTimeout(500);
   await p.evaluate(async () => { const sha = async x => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)))].map(b => b.toString(16).padStart(2, '0')).join('');
-    const k = 'wifizone-v1', d = JSON.parse(localStorage.getItem(k) || '{}'); d.name = 'Site A'; d.noProfiles = false; d.users = [{ id: 'g1', name: 'Chef', role: 'gerant', salt: 'sg1', hash: await sha('sg1:1234'), ts: 1 }, { id: 'g2', name: 'Chef2', role: 'gerant', salt: 'sg2', hash: await sha('sg2:2222'), ts: 2 }];
+    const k = 'wifizone-v1', d = JSON.parse(localStorage.getItem(k) || '{}'); d.name = 'Site A'; d.noProfiles = false; d.users = [{ id: 'g1', name: 'Chef', role: 'gerant', salt: 'sg1', hash: await sha('sg1:1234'), ts: 1 }, { id: 'g2', name: 'Chef2', role: 'gerant', salt: 'sg2', hash: await sha('sg2:2222'), ts: 2 }, { id: 'v1', name: 'Vend', role: 'vendeur', salt: 'sv', hash: await sha('sv:3333'), ts: 3 }];
     localStorage.setItem(k, JSON.stringify(d)); location.reload(); }); await p.waitForTimeout(1000);
   await pin('1234'); await p.click('nav button[data-v=set]'); await p.waitForTimeout(500);
   ok('before any manager: Réglages offers « Créer le manager » and the sites list', /Créer le manager/.test(await txt('#view')) && /mes sites/i.test(await txt('#view')));
@@ -37,5 +37,11 @@ const { chromium, devices } = require('playwright'); let f = 0; const ok = (n, c
   ok('right manager code: the list shows both sites', /Site A/.test(await txt('dialog')) && /Wifi zone home/.test(await txt('dialog')));
   await p.click('dialog [data-a=siteopen]'); await p.waitForTimeout(1500);
   ok('opened the other site as manager, still signed in (no pad)', (await sites()).active === r.active && !(await p.isVisible('#lock.on')) && /👑/.test(await txt('#siteBtn')));
+  // a vendeur's phone: the manager code turns the session into the manager's (every right, not only the site list)
+  await p.evaluate(() => { const r = JSON.parse(localStorage.getItem('wifizone-sites')); r.active = ''; localStorage.setItem('wifizone-sites', JSON.stringify(r)); sessionStorage.clear(); });
+  await p.goto(BASE + '/index.html'); await p.waitForTimeout(800); await pin('3333');
+  ok('vendeur: no Réglages tab', (await p.$$('nav button[data-v=set]')).length === 0);
+  await p.click('#siteBtn'); await p.waitForTimeout(400); await pin('4321'); await p.waitForTimeout(400);
+  ok('manager code typed on a vendeur session: signed in as the manager (Réglages available, 👑)', (await p.$$('nav button[data-v=set]')).length === 1 && /👑/.test(await txt('#siteBtn')));
   ok('no page errors', errs.length === 0, errs.join('|')); await b.close(); process.exit(f ? 1 : 0);
 })();
