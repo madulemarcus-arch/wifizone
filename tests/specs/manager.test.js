@@ -22,7 +22,7 @@ const { chromium, devices } = require('playwright'); let f = 0; const ok = (n, c
   // the manager adds a site: entirely new, opens without the Bienvenue screen
   await p.click('[data-a=siteadd]'); await p.waitForTimeout(300); await p.fill('#n_site', 'Wifi zone home'); await p.click(OKB); await p.waitForTimeout(1500);
   const r = await sites(), key = 'wifizone-v1-' + r.active, nb = await p.evaluate(k => JSON.parse(localStorage.getItem(k)), key);
-  ok('new site: nothing copied (no profile) and the manager walks in without the Bienvenue screen', r.list.length === 2 && (nb.users || []).length === 0 && !(await p.isVisible('#lock.on')));
+  ok('new site: nothing copied (no profile, no forfait) and the manager walks in without the Bienvenue screen', r.list.length === 2 && (nb.users || []).length === 0 && (nb.forfaits || []).length === 0 && !(await p.isVisible('#lock.on')));
   ok('manager can set up the new site: Réglages shows « Profils » and the ticket tools', await (async () => { await p.click('nav button[data-v=tix]'); await p.waitForTimeout(600); return /Générer des tickets/i.test(await txt('#view')); })());
   // a gérant of site A must not see the other sites
   await p.evaluate(() => { const r = JSON.parse(localStorage.getItem('wifizone-sites')); r.active = ''; localStorage.setItem('wifizone-sites', JSON.stringify(r)); sessionStorage.removeItem('wifizone-mgr'); });
