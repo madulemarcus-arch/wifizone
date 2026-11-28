@@ -19,7 +19,10 @@ const { chromium, devices } = require('playwright'); let f = 0; const ok = (n, c
   ok('the new site is the one open', /Wifi zone home/.test(await p.innerText('.hero, #view')));
   await p.evaluate(k => { const d = JSON.parse(localStorage.getItem(k)); d.rate = 2400; localStorage.setItem(k, JSON.stringify(d)); }, key);
   ok('site A data untouched', (await db('wifizone-v1')).rate === 1111 && (await db('wifizone-v1')).name === 'Site A');
-  await p.click('[data-a=siteopen]'); await p.waitForTimeout(1200); await p.goto(BASE + '/index.html?go=set'); await p.waitForTimeout(800);
+  ok('header chip shows the open site name', /Wifi zone home/.test(await p.innerText('#siteBtn')));
+  await p.click('#siteBtn'); await p.waitForTimeout(300);
+  ok('chip opens the list of all sites', /Site A/.test(await p.innerText('dialog')) && /Wifi zone home/.test(await p.innerText('dialog')));
+  await p.click('dialog [data-a=siteopen]'); await p.waitForTimeout(1200); await p.goto(BASE + '/index.html?go=set'); await p.waitForTimeout(800);
   ok('back on Site A', (await sites()).active === '' && /Site A/.test(await p.innerText('#view')));
   await p.click('[data-a=sitedel]'); await p.waitForTimeout(500);
   const r2 = await sites(); ok('site deleted with its data', r2.list.length === 1 && (await db(key)) === null);
