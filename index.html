@@ -258,7 +258,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   const SITES_KEY = 'wifizone-sites';
   const sitesReg = () => { try { const r = JSON.parse(localStorage.getItem(SITES_KEY)); if (r && Array.isArray(r.list) && r.list.some(x => x.id === r.active)) return r; } catch (e) {} return { active: '', list: [{ id: '', name: '' }] }; };
   const SITE = sitesReg().active, SFX = SITE ? '-' + SITE : '';
-  const $ = id => document.getElementById(id), KEY = 'wifizone-v1' + SFX, VERSION = 'v51'; // VERSION must match CACHE in sw.js
+  const $ = id => document.getElementById(id), KEY = 'wifizone-v1' + SFX, VERSION = 'v52'; // VERSION must match CACHE in sw.js
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pad = n => String(n).padStart(2, '0');
   const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -719,7 +719,11 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
     const b = (cls, ico, txt, act) => `<${act && can(act) ? `button data-a="${act}"` : 'span'} class="sbadge ${cls}"><i>${ico}</i>${txt}</${act && can(act) ? 'button' : 'span'}>`;
     return `<section class="hero"><div class="shead"><img src="logo.svg" alt=""><div><h2>${esc(db.name)}</h2><small>${me ? esc(me.name) + ' · ' + esc(ROLES[me.role] || '') + ' · ' : ''}version ${VERSION}</small></div></div>
       <div class="sbadges">${b(db.pin ? 'ok' : 'warn', '🔐', db.pin ? 'Protégé par PIN' : 'Sans PIN', db.pin ? '' : 'setpin')}${b(lb !== null && lb <= 3 ? 'ok' : 'warn', '💾', lb === null ? 'Aucune sauvegarde' : lb === 0 ? 'Sauvegardé aujourd\'hui' : `Sauvegarde il y a ${lb} j`, 'backup')}${b(sy ? 'ok' : '', '🔄', sy ? 'Synchronisé' : 'Hors synchronisation')}</div></section>`; };
-  const siteRows = del => { const r = sitesReg(), mg = isMgr(); return r.list.map(x => { const on = x.id === r.active, nm = on ? db.name : x.name || 'Site sans nom'; return `<div class="row"><div class="g"><b>${on ? '📍' : '🛰️'} ${esc(nm)}</b><small>${on ? 'Site ouvert' : mg ? 'Touchez Ouvrir pour passer sur ce site' : 'Un gérant peut ouvrir ce site'}</small></div>${on || !mg ? '' : `<button class="btn sm" data-a="siteopen" data-v="${esc(x.id)}">Ouvrir</button>${del ? `<button class="btn sm del" data-a="sitedel" data-v="${esc(x.id)}" aria-label="Supprimer ce site">🗑</button>` : ''}`}</div>`; }).join(''); };
+  const managerCard = () => { const m = managerRec();
+    return `<h2>Manager</h2><div class="card">${m ? `<div class="row"><div class="g"><b>👑 ${esc(m.name || 'Manager')}</b><small>${mgrOpen() ? 'Manager connecté : il voit tous les sites de ce téléphone' : 'Pour modifier le manager, touchez le nom du site en haut et tapez son code'}</small></div></div>
+      ${mgrOpen() ? '<div class="bar"><button class="btn sec" data-a="mgrset">Changer le nom ou le code</button><button class="btn del" data-a="mgrdel">Supprimer le manager</button></div>' : ''}`
+      : `<p class="mut" style="margin-top:0">Le <b>manager</b> a accès à <b>tous les sites</b> de ce téléphone. Les gérants, eux, ne voient que leur propre site. Son code PIN (4 chiffres) n'est pas un profil de site : il reste sur ce téléphone.</p><button class="btn full" data-a="mgrset">👑 Créer le manager</button>`}</div>`; };
+  const siteRows = del => { const r = sitesReg(), mg = isOwner(); return r.list.filter(x => mg || x.id === r.active).map(x => { const on = x.id === r.active, nm = on ? db.name : x.name || 'Site sans nom'; return `<div class="row"><div class="g"><b>${on ? '📍' : '🛰️'} ${esc(nm)}</b><small>${on ? 'Site ouvert' : mg ? 'Touchez Ouvrir pour passer sur ce site' : 'Un gérant peut ouvrir ce site'}</small></div>${on || !mg ? '' : `<button class="btn sm" data-a="siteopen" data-v="${esc(x.id)}">Ouvrir</button>${del ? `<button class="btn sm del" data-a="sitedel" data-v="${esc(x.id)}" aria-label="Supprimer ce site">🗑</button>` : ''}`}</div>`; }).join(''); };
   const sitesCard = () => { const r = sitesReg(); return `<div class="card">${siteRows(true)}${r.list.length > 1 ? '<p class="mut" style="margin:8px 0;font-size:13px">Pour supprimer un site de ce téléphone : touchez la corbeille à côté de son nom.</p>' : ''}
     <button class="btn full" data-a="siteadd">➕ Ajouter un site</button><p class="mut" style="margin:8px 0 0;font-size:13px">Chaque site a ses propres ventes, tickets, forfaits et sa synchronisation. Le nouveau site s'ouvre vide : réglez ensuite son nom, ses forfaits et son routeur.</p></div>`; };
   views.set = () => ({ title: 'Réglages', sub: db.name, html: `
@@ -738,7 +742,8 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
       <button class="btn full" data-a="impcsv">⬆ Choisir le fichier CSV</button><input type="file" id="ifile" accept=".csv,text/csv" hidden></div>
     ${profilesCard()}
     ${syncCard()}
-    <h2>Mes sites</h2>${sitesCard()}
+    ${isOwner() ? '<h2>Mes sites</h2>' + sitesCard() : ''}
+    ${managerCard()}
     <h2>Plusieurs sites</h2><div class="card"><p class="mut" style="margin-top:0">${ocfg ? `Autre site relié : <b>${esc(ocfg.ws)}</b> (lecture seule).` : 'Reliez le deuxième site pour voir les deux ensemble.'}</p><button class="btn full" data-a="tab" data-v="sites">📊 Synthèse des sites</button></div>
     <h2>Apparence</h2><div class="card">${chips('theme', curTheme(), [['auto', '🌓 Auto'], ['light', '☀️ Clair'], ['dark', '🌙 Sombre'], ['noir', '⚫ Noir']])}<h3 style="margin:14px 0 6px;font-size:14px">✨ Animation de l'accueil</h3>${chips('anim', animLevel(), [['off', 'Aucune'], ['calm', 'Calme'], ['balanced', 'Équilibrée'], ['intense', 'Intense']])}<p class="mut" style="margin:6px 0 0">Étoiles, comètes et ondes Wi-Fi derrière le tableau de bord et dans la carte des ventes. S'arrête toute seule sur les autres écrans, quand l'application est en arrière-plan ou si l'appareil demande moins d'animations. Choix propre à cet appareil.</p><p class="mut" style="margin-bottom:0">Choix propre à cet appareil. « Auto » suit le réglage du téléphone ; « Noir » économise la batterie sur écran OLED.</p></div>
     <h2>Sécurité</h2><div class="card"><div class="row"><div class="g"><b>Code PIN</b><small>${db.pin ? 'Activé : demandé à l\'ouverture' : 'Désactivé : tout le monde peut ouvrir l\'application'}</small></div></div>
@@ -839,7 +844,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   const setAnim = v => { try { if (v === 'balanced') localStorage.removeItem('wifizone-anim'); else localStorage.setItem('wifizone-anim', v); } catch (e) {} sky(); };
   const draw = () => {
     if (!canView(st.tab)) st.tab = 'sell';
-    const v = views[st.tab](); $('ttl').textContent = v.title; $('sub').textContent = (v.sub || '') + (me ? ' · 👤 ' + me.name : ''); { const sb2 = $('siteBtn'); if (sb2) sb2.textContent = '📍 ' + (db.name || 'Site') + (sitesReg().list.length > 1 ? ' ▾' : ''); } { const lb = $('lockBtn'); if (lb) lb.style.display = (db.pin || profilesOn()) ? 'grid' : 'none'; } $('view').innerHTML = v.html;
+    const v = views[st.tab](); $('ttl').textContent = v.title; $('sub').textContent = (v.sub || '') + (me ? ' · 👤 ' + me.name : ''); if (mgrOpen()) mgrTouch(); { const sb2 = $('siteBtn'); if (sb2) sb2.textContent = '📍 ' + (db.name || 'Site') + (mgrOpen() ? ' 👑' : '') + (isOwner() && sitesReg().list.length > 1 ? ' ▾' : ''); } { const lb = $('lockBtn'); if (lb) lb.style.display = (db.pin || profilesOn()) ? 'grid' : 'none'; } $('view').innerHTML = v.html;
     $('nav').innerHTML = NAV.filter(([k]) => canView(k)).map(([k, i, t]) => `<button class="${(st.tab === 'sales' || st.tab === 'vend' ? 'rep' : st.tab === 'free' ? 'tix' : st.tab === 'sites' ? 'set' : st.tab) === k ? 'on' : ''}" data-a="tab" data-v="${k}"><b>${i}</b>${t}</button>`).join('');
     $('nav').insertAdjacentHTML('afterbegin', `<div class="nav-brand"><i></i>${esc(db.name)}</div>`); $('nav').insertAdjacentHTML('beforeend', '<button class="nav-keys" data-a="keys"><b>⌨</b>Raccourcis <kbd>?</kbd></button>');
     $('view').dataset.v = st.tab; if (st.tab === 'home') { const m = $('view'); [...m.querySelectorAll(':scope > h2')].forEach(h => { const n = h.nextElementSibling; if (!n) return; const w = document.createElement('section'); w.className = 'blk'; h.before(w); w.append(h, n); }); }
@@ -992,6 +997,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   // ask for a PIN: onDone(pin) is called once L.len digits are entered
   const askPin = (title, onDone, opts = {}) => { lockState = { ...lockState, buf: '', title, cb: onDone, mode: opts.mode || 'ask', cancel: !!opts.cancel, len: 4 }; drawLock(opts.msg); };
   const unlockScreen = () => {
+    mgrClose();
     if (profilesOn()) return profileLock();
     if (needsWelcome()) return welcomeScreen();
     me = null;
@@ -1009,6 +1015,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
     if (k === 'newv') return approveNewSeller();
     if (k === 'w:new') return userForm(null, 'first', true);
     if (k === 'w:join') return A.syncsetup();
+    if (k === 'w:mgr') return managerLogin();
     if (k === 'x') { if (L.mode === 'profile' || L.mode === 'approve') return profileLock(); if (L.cancel) { lockEl.classList.remove('on'); lockEl.innerHTML = ''; } return; }
     if (k === 'd') L.buf = L.buf.slice(0, -1); else if (L.buf.length < L.len) L.buf += k;
     drawLock(); if (L.buf.length === L.len) { const pin = L.buf, cb = L.cb; setTimeout(() => cb(pin), 120); }
@@ -1027,19 +1034,43 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   // Roles are enforced in this app (they stop casual misuse, not someone who knows the sync passphrase).
   let me = null;
   const ROLES = { gerant: 'Gérant', vendeur: 'Vendeur' }, SELLER_VIEWS = ['home', 'sell', 'tix', 'loan'], SELLER_ACTS = new Set(['sitemenu', 'tab', 'lf', 'newloan', 'loanback', 'loanpay', 'src', 'per', 'fid', 'qty', 'mode', 'sell', 'update', 'reload', 'lockn', 'keys']);
+  // ---------- Manager: one PIN kept on this phone that opens every site; a gérant only ever sees his own site ----------
+  // The manager is not a profile of a site (so never synced to gérants' phones): his record lives on this device only. His session survives the reload
+  // that follows a change of site (sessionStorage), and ends on lock, after 30 minutes without use, or when the tab closes.
+  const MKEY = 'wifizone-manager', MSES = 'wifizone-mgr', MGR_TTL = 30 * 60000;
+  ROLES.manager = 'Manager';
+  const managerRec = () => { try { const m = JSON.parse(localStorage.getItem(MKEY)); return m && m.hash ? m : null; } catch (e) { return null; } };
+  const managerSet = () => !!managerRec();
+  const mgrOpen = () => { try { const t = +sessionStorage.getItem(MSES); return managerSet() && t > 0 && Date.now() - t < MGR_TTL; } catch (e) { return false; } };
+  const mgrTouch = () => { try { sessionStorage.setItem(MSES, String(Date.now())); } catch (e) {} };
+  const mgrClose = () => { try { sessionStorage.removeItem(MSES); } catch (e) {} if (me && me.role === 'manager') me = null; };
+  const managerMe = () => ({ id: '__manager', name: (managerRec() || {}).name || 'Manager', role: 'manager' });
+  const managerPinOk = async pin => { const m = managerRec(); return !!m && await hashPin(pin, m.salt) === m.hash; };
+  // who may see and change the list of sites: anyone who is a gérant while no manager exists; only the unlocked manager once there is one
+  const isOwner = () => managerSet() ? mgrOpen() : isMgr();
+  const SITE_ACTS = new Set(['sitemenu', 'siteopen', 'siteadd', 'sitedel', 'mgrset', 'mgrdel']);
+  // is this PIN already a profile PIN on any site of this phone? (the manager's PIN must be unique everywhere)
+  const pinTakenAnywhere = async pin => {
+    const r = sitesReg();
+    for (const x of r.list) {
+      let users = []; if (x.id === r.active) users = db.users; else { try { users = (JSON.parse(localStorage.getItem('wifizone-v1' + (x.id ? '-' + x.id : ''))) || {}).users || []; } catch (e) {} }
+      for (const u of users) if (u.salt && await hashPin(pin, u.salt) === u.hash) return true;
+    }
+    return false;
+  };
   const MAXG = 4, MING = 2; // up to 4 gérants (the first two are created at start-up); a vendeur is added with its own button
   const profilesOn = () => db.users.length > 0;
   const gerants = () => db.users.filter(u => u.role === 'gerant');
   // first start: nothing can be used before the gérants exist (unless profiles were switched off on purpose, or this device joins others through sync)
-  const needsWelcome = () => !profilesOn() && !db.noProfiles;
+  const needsWelcome = () => !profilesOn() && !db.noProfiles && !mgrOpen();
   const welcomeScreen = () => {
     me = null;
-    lockEl.innerHTML = `<img src="logo.svg" alt="" style="width:110px;height:110px;margin-bottom:6px"><h2>Bienvenue</h2><p style="max-width:330px;line-height:1.5">Avant de commencer, créez les <b>deux gérants</b> : ils ont tous les droits. Les personnes ajoutées ensuite seront des <b>vendeurs</b>, et chacun entrera simplement son code PIN.</p><div class="who"><button data-k="w:new">Créer les deux profils gérant<small>Première installation</small></button><button data-k="w:join">Cet appareil rejoint les autres<small>Synchronisation : récupérer les profils existants</small></button></div>`;
+    lockEl.innerHTML = `<img src="logo.svg" alt="" style="width:110px;height:110px;margin-bottom:6px"><h2>Bienvenue</h2><p style="max-width:330px;line-height:1.5">Avant de commencer, créez les <b>deux gérants</b> : ils ont tous les droits. Les personnes ajoutées ensuite seront des <b>vendeurs</b>, et chacun entrera simplement son code PIN.</p><div class="who"><button data-k="w:new">Créer les deux profils gérant<small>Première installation</small></button><button data-k="w:join">Cet appareil rejoint les autres<small>Synchronisation : récupérer les profils existants</small></button>${managerSet() ? '<button data-k="w:mgr">Je suis le manager<small>Code du manager : accès à tous les sites</small></button>' : ''}</div>`;
     lockEl.classList.add('on'); draw();
   };
-  const isMgr = () => !profilesOn() || !!(me && me.role === 'gerant');
+  const isMgr = () => !profilesOn() || !!(me && (me.role === 'gerant' || me.role === 'manager'));
   const canView = v => isMgr() || (!!me && SELLER_VIEWS.includes(v));
-  const canAct = a => isMgr() || (!!me && SELLER_ACTS.has(a));
+  const canAct = a => isMgr() || (!!me && SELLER_ACTS.has(a)) || (SITE_ACTS.has(a) && mgrOpen());
   const findByPin = async (pin, exceptId) => { for (const u of db.users) if (u.id !== exceptId && await hashPin(pin, u.salt) === u.hash) return u; return null; };
   // a new vendeur registers himself (name + PIN) once a gérant has approved by typing his own PIN
   const approveNewSeller = () => askPin('Accord d\'un gérant', async pin => {
@@ -1049,6 +1080,14 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
     lockState.fails++; lockState.buf = '';
     if (lockState.fails >= 5) { lockState.until = Date.now() + 30000; lockState.fails = 0; drawLock('Trop d\'essais : attendez 30 secondes'); } else drawLock('Code incorrect, ou ce n\'est pas un gérant');
   }, { mode: 'approve', cancel: true, msg: 'Un gérant doit taper son code PIN pour autoriser' });
+  // the manager types his PIN on the sign-in pad of any site: he enters with every right of a gérant, plus the list of all sites
+  const managerEnter = () => { mgrTouch(); me = managerMe(); lockState.fails = 0; lockEl.classList.remove('on'); lockEl.innerHTML = ''; if (!canView(st.tab)) st.tab = 'home'; draw(); };
+  const managerLogin = () => askPin('Manager', async pin => {
+    if (Date.now() < lockState.until) return drawLock(`Patientez ${Math.ceil((lockState.until - Date.now()) / 1000)} s`);
+    if (await managerPinOk(pin)) return managerEnter();
+    lockState.fails++; lockState.buf = '';
+    if (lockState.fails >= 5) { lockState.until = Date.now() + 30000; lockState.fails = 0; drawLock('Trop d\'essais : attendez 30 secondes'); } else drawLock('Code du manager incorrect');
+  }, { mode: 'ask', cancel: true, msg: 'Code du manager' });
   // sign-in screen: just the PIN pad, the code decides who you are
   const profileLock = () => {
     me = null;
@@ -1056,6 +1095,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
       if (Date.now() < lockState.until) return drawLock(`Patientez ${Math.ceil((lockState.until - Date.now()) / 1000)} s`);
       const u = await findByPin(pin);
       if (u) { lockState.fails = 0; me = u; lockEl.classList.remove('on'); lockEl.innerHTML = ''; if (!canView(st.tab)) st.tab = 'sell'; draw(); return; }
+      if (await managerPinOk(pin)) return managerEnter();
       lockState.fails++; lockState.buf = '';
       if (lockState.fails >= 5) { lockState.until = Date.now() + 30000; lockState.fails = 0; drawLock('Trop d\'essais : attendez 30 secondes'); } else drawLock('Code incorrect');
     }, { mode: 'profile', msg: 'Entrez votre code PIN' });
@@ -1063,6 +1103,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   };
   // after a sync: a profile list that arrived from another device takes effect here; a changed or deleted profile is re-checked
   const syncProfiles = () => {
+    if (me && me.role === 'manager') return;
     if (!profilesOn() && !db.pin && !needsWelcome()) { lockEl.classList.remove('on'); lockEl.innerHTML = ''; me = null; return; }
     if (profilesOn() && !me) return profileLock();
     if (me) { const u = db.users.find(x => x.id === me.id); if (!u) return profileLock(); me = u; if (!canView(st.tab)) st.tab = 'sell'; }
@@ -1082,10 +1123,11 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
       if ((!u || pin) && !/^\d{4}$/.test(pin)) { msg.textContent = 'Le code PIN doit avoir 4 chiffres'; return false; }
       if (pin !== pin2) { msg.textContent = 'Les deux codes sont différents'; return false; }
       (async () => {
+        if (pin && await managerPinOk(pin)) { msg.textContent = 'Ce code PIN est réservé : choisissez-en un autre'; return; }
         if (pin && await findByPin(pin, u && u.id)) { msg.textContent = 'Ce code PIN est déjà utilisé par un autre profil : choisissez-en un autre'; return; }
         const rec = u || { id: uid(), ts: Date.now() };
         Object.assign(rec, { name, role }); if (pin) { rec.salt = uid() + uid(); rec.hash = await hashPin(pin, rec.salt); }
-        if (!u) db.users.push(rec); if (mode === 'first') { me = rec; db.noProfiles = false; } if (self) { me = rec; lockEl.classList.remove('on'); lockEl.innerHTML = ''; if (!canView(st.tab)) st.tab = 'sell'; } if (me && me.id === rec.id) me = rec;
+        if (!u) db.users.push(rec); if (mode === 'first') { if (!(me && me.role === 'manager')) me = rec; db.noProfiles = false; } if (self) { me = rec; lockEl.classList.remove('on'); lockEl.innerHTML = ''; if (!canView(st.tab)) st.tab = 'sell'; } if (me && me.id === rec.id) me = rec;
         save(); dlg.close();
         if (mode === 'first' && forced) return userForm(null, 'second', true); // the chain goes on: the second gérant is asked right away
         if (forced) { lockEl.classList.remove('on'); lockEl.innerHTML = ''; }
@@ -1215,16 +1257,33 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
       ...x.S.map(s => [s.date, hhmm(s.ts), 'Vente', `${s.qty} × ${fname(s.fid)}`, s.ref || '', s.mode, 'CDF', s.amount, s.amount]), ...x.E.map(e => [e.date, hhmm(e.ts || 0), 'Dépense', e.label || e.cat, '', e.mode, e.cur, -e.amount, -expCDF(e)])].sort((a, b) => a[0].localeCompare(b[0]));
       download(`wifizone-${st.rm}.csv`, '﻿' + rows.map(r => r.map(q).join(';')).join('\n'), 'text/csv'); },
     saveset: () => { const r = Math.round(+$('s_rate').value); if (!(r > 0)) return toast('Taux invalide'); db.name = $('s_name').value.trim() || 'WiFi Zone'; db.rate = r; db.server = $('s_server').value.trim() || 'hotspot-cispol'; db.ssid = $('s_ssid').value.trim() || 'WiFi Zone'; db.loginHost = $('s_host').value.trim(); db.seuil = Math.max(0, parseInt($('s_seuil').value, 10) || 0); save(); draw(); toast('Réglages enregistrés'); },
-    siteopen: v => { save(); const r = sitesReg(); if (!r.list.some(x => x.id === v)) return; r.active = v; try { localStorage.setItem(SITES_KEY, JSON.stringify(r)); } catch (e) { return toast('Stockage plein'); } location.reload(); },
-    sitemenu: () => { const mg = isMgr(); modal('Mes sites', `<div class="card" style="margin:0 0 10px">${siteRows(false)}</div>${mg ? '<button type="button" class="btn full" data-a="siteadd">➕ Ajouter un site</button>' : ''}`, null); },
-    siteadd: () => modal('Ajouter un site', '<label>Nom du site</label><input id="n_site" placeholder="Ex. Wifi zone home" autocomplete="off"><label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input id="n_users" type="checkbox" checked style="width:auto"> Reprendre les profils (gérants et vendeurs) de ce site</label>', () => {
+    mgrset: () => { const m = managerRec(); if (m && !mgrOpen()) return A.sitemenu(); modal(m ? 'Modifier le manager' : 'Créer le manager', `<p class="mut" style="margin-top:0">Le manager voit <b>tous les sites</b> de ce téléphone et en a tous les droits. Notez bien son code PIN.</p><label>Nom</label><input id="m_name" value="${esc(m ? m.name || '' : 'Manager')}" autocomplete="off">${pinFields(!!m)}<p id="u_msg" class="warn"></p>`, () => {
+      const name = $('m_name').value.trim() || 'Manager', pin = $('u_pin').value, pin2 = $('u_pin2').value, msg = $('u_msg');
+      if ((!m || pin) && !/^\d{4}$/.test(pin)) { msg.textContent = 'Le code PIN doit avoir 4 chiffres'; return false; }
+      if (pin !== pin2) { msg.textContent = 'Les deux codes sont différents'; return false; }
+      (async () => {
+        if (pin && await pinTakenAnywhere(pin)) { msg.textContent = 'Ce code PIN est déjà celui d\'un profil sur ce téléphone : choisissez-en un autre'; return; }
+        const rec = { name, salt: m ? m.salt : uid() + uid(), hash: m ? m.hash : '' }; if (pin) { rec.salt = uid() + uid(); rec.hash = await hashPin(pin, rec.salt); }
+        try { localStorage.setItem(MKEY, JSON.stringify(rec)); } catch (e) { msg.textContent = 'Stockage plein'; return; }
+        mgrTouch(); if (me && me.role === 'manager') me = managerMe(); dlg.close(); draw(); toast(m ? 'Manager enregistré' : 'Manager créé : il voit tous les sites');
+      })(); return false; }, 'Enregistrer'); },
+    mgrdel: () => { if (!mgrOpen()) return; if (!confirm('Supprimer le manager ? Les gérants de ce téléphone verront de nouveau la liste de tous les sites.')) return; try { localStorage.removeItem(MKEY); sessionStorage.removeItem(MSES); } catch (e) {} if (me && me.role === 'manager') me = null; draw(); toast('Manager supprimé'); },
+    siteopen: v => { if (!isOwner()) return toast('Réservé au manager'); save(); const r = sitesReg(); if (!r.list.some(x => x.id === v)) return; r.active = v; try { localStorage.setItem(SITES_KEY, JSON.stringify(r)); } catch (e) { return toast('Stockage plein'); } location.reload(); },
+    sitemenu: () => {
+      if (managerSet() && !mgrOpen()) { if (dlg.open) dlg.close(); return askPin('Code du manager', async pin => {
+        if (Date.now() < lockState.until) return drawLock(`Patientez ${Math.ceil((lockState.until - Date.now()) / 1000)} s`);
+        if (await managerPinOk(pin)) { mgrTouch(); lockState.fails = 0; lockEl.classList.remove('on'); lockEl.innerHTML = ''; draw(); return A.sitemenu(); }
+        lockState.fails++; lockState.buf = '';
+        if (lockState.fails >= 5) { lockState.until = Date.now() + 30000; lockState.fails = 0; drawLock('Trop d\'essais : attendez 30 secondes'); } else drawLock('Code du manager incorrect');
+      }, { cancel: true, msg: 'Seul le manager voit tous les sites' }); }
+      modal('Mes sites', `<div class="card" style="margin:0 0 10px">${siteRows(false)}</div>${isOwner() ? '<button type="button" class="btn full" data-a="siteadd">➕ Ajouter un site</button>' : ''}`, null); },
+    siteadd: () => !isOwner() ? toast('Réservé au manager') : modal('Ajouter un site', '<label>Nom du site</label><input id="n_site" placeholder="Ex. Wifi zone home" autocomplete="off"><p class="mut" style="font-size:13px;margin-bottom:0">Le nouveau site s\'ouvre <b>entièrement neuf</b> : aucun profil, aucun forfait de ce site. Vous réglez ensuite ses gérants, ses forfaits, son routeur et ses tickets.</p>', () => {
       const name = $('n_site').value.trim(); if (!name) { toast('Donnez un nom au site'); return false; }
-      save(); const r = sitesReg(), id = 's' + Date.now().toString(36), seed = { name, ssid: name, rate: db.rate, loginHost: db.loginHost };
-      if ($('n_users').checked) { seed.users = JSON.parse(JSON.stringify(db.users || [])); seed.noProfiles = !!db.noProfiles; }
+      save(); const r = sitesReg(), id = 's' + Date.now().toString(36), seed = { name, ssid: name };
       try { localStorage.setItem('wifizone-v1-' + id, JSON.stringify(seed)); r.list.push({ id, name }); r.active = id; localStorage.setItem(SITES_KEY, JSON.stringify(r)); } catch (e) { toast('Stockage plein : faites une sauvegarde'); return false; }
       location.reload();
     }, 'Créer et ouvrir'),
-    sitedel: v => { const r = sitesReg(), x = r.list.find(y => y.id === v); if (!x || v === r.active || r.list.length < 2) return; if (!confirm(`Supprimer le site « ${x.name || 'sans nom'} » de ce téléphone ? Ses ventes, tickets et réglages locaux seront effacés (faites d'abord une sauvegarde depuis ce site).`)) return;
+    sitedel: v => { if (!isOwner()) return toast('Réservé au manager'); const r = sitesReg(), x = r.list.find(y => y.id === v); if (!x || v === r.active || r.list.length < 2) return; if (!confirm(`Supprimer le site « ${x.name || 'sans nom'} » de ce téléphone ? Ses ventes, tickets et réglages locaux seront effacés (faites d'abord une sauvegarde depuis ce site).`)) return;
       try { ['wifizone-v1', 'wifizone-sync', 'wifizone-site2'].forEach(k => localStorage.removeItem(k + (v ? '-' + v : ''))); r.list = r.list.filter(y => y.id !== v); localStorage.setItem(SITES_KEY, JSON.stringify(r)); } catch (e) {} draw(); toast('Site supprimé'); },
     newf: () => forfaitForm(null), editf: v => forfaitForm(db.forfaits.find(f => f.id === v)),
     backup: () => { db.lastBackup = Date.now(); save(); download(`wifizone-sauvegarde-${today()}.json`, JSON.stringify({ ...db, pin: null }), 'application/json'); draw(); toast('Sauvegarde téléchargée'); },
@@ -1334,7 +1393,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   const sb = $('syncBtn'); if (sb) { setStatus(SY.status); sb.onclick = () => { if (!cfg) A.tab('set'); else A.syncnow(); }; }
   // App shortcuts (long-press menu on Android): ?go=<screen>; an unknown screen is ignored and a profile without access falls back to Vendre after sign-in
   { const g = new URLSearchParams(location.search).get('go'); if (g && views[g] && g !== 'sales') st.tab = g; }
-  draw(); unlockScreen(); if (cfg) schedule(1500);
+  if (mgrOpen()) { me = managerMe(); mgrTouch(); lockEl.classList.remove('on'); draw(); } else { draw(); unlockScreen(); } if (cfg) schedule(1500);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     // a new version was installed in the background: offer to reload (the open page still shows the old one)
     let hadController = !!navigator.serviceWorker.controller;

@@ -14,7 +14,10 @@ const { chromium, devices } = require('playwright'); let f = 0; const ok = (n, c
   await p.fill('#n_site', 'Wifi zone home'); await p.click(OKB); await p.waitForTimeout(1200);
   const r = await sites(); ok('registry: 2 sites, the new one active', r && r.list.length === 2 && r.list[0].name === 'Site A' && r.active === r.list[1].id && r.list[1].name === 'Wifi zone home', JSON.stringify(r));
   const key = 'wifizone-v1-' + r.active, nb = await db(key);
-  ok('new site has its own data (name, rate copied, no sales)', nb && nb.name === 'Wifi zone home' && nb.rate === 1111 && !(nb.sales || []).length);
+  ok('new site has its own data (its name, no sales, no profile)', nb && nb.name === 'Wifi zone home' && !(nb.sales || []).length && !(nb.users || []).length);
+  await p.goto(BASE + '/index.html'); await p.waitForTimeout(800);
+  ok('new site starts empty: no profile copied, the Bienvenue screen asks for its own gérants', (nb.users || []).length === 0 && /Bienvenue/.test(await p.innerText('#lock')));
+  await p.evaluate(k => { const d = JSON.parse(localStorage.getItem(k)); d.noProfiles = true; localStorage.setItem(k, JSON.stringify(d)); }, key); // skip the welcome to keep testing
   await p.goto(BASE + '/index.html?go=set'); await p.waitForTimeout(800);
   ok('the new site is the one open', /Wifi zone home/.test(await p.innerText('.hero, #view')));
   await p.evaluate(k => { const d = JSON.parse(localStorage.getItem(k)); d.rate = 2400; localStorage.setItem(k, JSON.stringify(d)); }, key);
