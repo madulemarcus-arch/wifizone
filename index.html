@@ -259,7 +259,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   const SITES_KEY = 'wifizone-sites';
   const sitesReg = () => { try { const r = JSON.parse(localStorage.getItem(SITES_KEY)); if (r && Array.isArray(r.list) && r.list.some(x => x.id === r.active)) return r; } catch (e) {} return { active: '', list: [{ id: '', name: '' }] }; };
   const SITE = sitesReg().active, SFX = SITE ? '-' + SITE : '';
-  const $ = id => document.getElementById(id), KEY = 'wifizone-v1' + SFX, VERSION = 'v54'; // VERSION must match CACHE in sw.js
+  const $ = id => document.getElementById(id), KEY = 'wifizone-v1' + SFX, VERSION = 'v55'; // VERSION must match CACHE in sw.js
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pad = n => String(n).padStart(2, '0');
   const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -278,7 +278,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   const PROFILS = { V: 'Visiteur-6H', J: 'Jour-24H', S: 'Semaine-7J', M: 'Mois-30J' };
   db.forfaits.forEach((f, i) => { if (!f.ts) f.ts = i + 1; if (!f.letter) f.letter = (f.id in PROFILS) ? f.id : ''; if (f.profil == null) f.profil = PROFILS[f.id] || ''; });
   db.forfaits.forEach(f => { if (!f.letter) f.letter = freeLetter(f.nom, f); });
-  function freeLetter(nom, self) { const used = new Set(db.forfaits.filter(x => x !== self).map(x => x.letter)); for (const c of (nom.toUpperCase().replace(/[^A-Z]/g, '') + 'ABCDEFGHJKLMNPQRSTUVWXYZ')) if (!used.has(c)) return c; return 'X'; }
+  function freeLetter(nom, self) { const used = new Set(db.forfaits.filter(x => x !== self).map(x => x.letter)); for (const c of (nom.toUpperCase().replace(/[^A-Z]/g, '') + 'ACDEFGHJKLMNPQRTUVWXY')) if (!used.has(c) && !'BIOSZ'.includes(c)) return c; return 'X'; }
   // keep the site's name in the list of sites (shown in Réglages → Mes sites)
   const noteSiteName = () => { try { const r = sitesReg(), x = r.list.find(y => y.id === r.active); if (x && x.name !== db.name) { x.name = db.name; localStorage.setItem(SITES_KEY, JSON.stringify(r)); } } catch (e) {} };
   const save = () => { if (window.__afterSave) window.__afterSave(); noteSiteName(); try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('Stockage plein : faites une sauvegarde'); } };
@@ -362,8 +362,9 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
       <button class="btn sec full" data-a="tab" data-v="sales" style="margin-top:0">📋 Voir chaque vente (heure, code)</button>` };
   };
   // ---------- Tickets: stock of hotspot codes per forfait ----------
-  // Code = forfait letter + 5 characters (no 0/O/1/I), same rule as the router. Comment stays empty on purpose (the router script writes the expiry there).
-  const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  // Code = forfait letter + 5 characters. Nothing that can be mistaken for something else when read or typed: no 0/O, 1/I, 2/Z, 5/S, 8/B.
+  // Comment stays empty on purpose (the router script writes the expiry there).
+  const ALPHA = 'ACDEFGHJKLMNPQRTUVWXY23456789';
   // a lot only counts as sellable stock once it has been imported into the router (older lots without the flag count as imported)
   const lotImported = id => { const l = db.lots.find(x => x.id === id); return !l || l.imported !== false; };
   // two separate stocks: tickets the app hands out ('app') and tickets printed on paper ('paper'); the app never gives out a paper code
@@ -374,7 +375,8 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   const pendingOf = fid => db.tickets.filter(t => t.fid === fid && t.status === 'stock' && !lotImported(t.lot)).length;
   const hasLots = fid => db.lots.some(l => l.fid === fid && l.dest !== 'paper');
   const hasPaper = fid => db.lots.some(l => l.fid === fid && l.dest === 'paper');
-  const newCode = prefix => { const b = crypto.getRandomValues(new Uint8Array(5)); return prefix + [...b].map(x => ALPHA[x % ALPHA.length]).join(''); };
+  // rejection sampling: every character of the alphabet is equally likely (256 is not a multiple of its length)
+  const newCode = prefix => { let out = ''; const lim = 256 - 256 % ALPHA.length; while (out.length < 5) for (const x of crypto.getRandomValues(new Uint8Array(8))) if (x < lim && out.length < 5) out += ALPHA[x % ALPHA.length]; return prefix + out; };
   const genLot = (f, n, dest) => {
     const taken = new Set([...db.tickets.map(t => t.code), ...db.sales.flatMap(x => String(x.ref || '').split(' '))]), codes = [];
     while (codes.length < n) { const c = newCode(f.letter || 'X'); if (!taken.has(c)) { taken.add(c); codes.push(c); } }
@@ -1191,6 +1193,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
     if (!nom || !(prix >= 0) || $('f_prix').value === '') return say('Le nom et le prix sont obligatoires');
     const letter = ($('f_letter').value.trim().toUpperCase().replace(/[^A-Z]/g, '') || freeLetter(nom, f)).slice(0, 1), profil = $('f_profil').value.trim(), limRaw = $('f_limite').value.trim(), limite = upt(limRaw);
     if (limRaw && !limite) return say('Limite d\'uptime non comprise : écrivez par exemple 1d, 2d, 7d, 30d ou 12h (ou « 1 jour », « 30 jours »), ou laissez vide.');
+    if ('BIOSZ'.includes(letter) && (!f || f.letter !== letter)) return say(`La lettre ${letter} se confond avec un chiffre (B/8, I/1, O/0, S/5, Z/2) : choisissez-en une autre, par exemple ${freeLetter(nom, f)}.`);
     const taken = db.forfaits.find(x => x !== f && x.letter === letter);
     if (taken) return say(`La lettre ${letter} est déjà prise par le forfait « ${taken.nom} » : choisissez-en une autre (par exemple ${freeLetter(nom, f)}), ou modifiez d'abord ce forfait.`);
     if (f) { if (f.letter !== letter && hasLots(f.id)) return say('La lettre ne peut plus changer : des tickets existent déjà pour ce forfait.'); Object.assign(f, { nom, duree: $('f_duree').value.trim(), prix, letter, profil, limite }); } else db.forfaits.push({ id: uid(), ts: Date.now(), nom, duree: $('f_duree').value.trim(), prix, letter, profil, limite });
