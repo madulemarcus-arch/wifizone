@@ -259,7 +259,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   const SITES_KEY = 'wifizone-sites';
   const sitesReg = () => { try { const r = JSON.parse(localStorage.getItem(SITES_KEY)); if (r && Array.isArray(r.list) && r.list.some(x => x.id === r.active)) return r; } catch (e) {} return { active: '', list: [{ id: '', name: '' }] }; };
   const SITE = sitesReg().active, SFX = SITE ? '-' + SITE : '';
-  const $ = id => document.getElementById(id), KEY = 'wifizone-v1' + SFX, VERSION = 'v55'; // VERSION must match CACHE in sw.js
+  const $ = id => document.getElementById(id), KEY = 'wifizone-v1' + SFX, VERSION = 'v56'; // VERSION must match CACHE in sw.js
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pad = n => String(n).padStart(2, '0');
   const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -725,8 +725,10 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
       <div class="sbadges">${b(db.pin ? 'ok' : 'warn', '🔐', db.pin ? 'Protégé par PIN' : 'Sans PIN', db.pin ? '' : 'setpin')}${b(lb !== null && lb <= 3 ? 'ok' : 'warn', '💾', lb === null ? 'Aucune sauvegarde' : lb === 0 ? 'Sauvegardé aujourd\'hui' : `Sauvegarde il y a ${lb} j`, 'backup')}${b(sy ? 'ok' : '', '🔄', sy ? 'Synchronisé' : 'Hors synchronisation')}</div></section>`; };
   const managerCard = () => { const m = managerRec();
     return `<h2>Manager</h2><div class="card">${m ? `<div class="row"><div class="g"><b>👑 ${esc(m.name || 'Manager')}</b><small>${mgrOpen() ? 'Manager connecté : il voit tous les sites de ce téléphone' : 'Pour modifier le manager, touchez le nom du site en haut et tapez son code'}</small></div></div>
-      ${mgrOpen() ? '<div class="bar"><button class="btn sec" data-a="mgrset">Changer le nom ou le code</button><button class="btn del" data-a="mgrdel">Supprimer le manager</button></div>' : ''}`
-      : `<p class="mut" style="margin-top:0">Le <b>manager</b> a accès à <b>tous les sites</b> de ce téléphone. Les gérants, eux, ne voient que leur propre site. Son code PIN (4 chiffres) n'est pas un profil de site : il reste sur ce téléphone.</p><button class="btn full" data-a="mgrset">👑 Créer le manager</button>`}</div>`; };
+      ${mgrOpen() ? `<div class="bar"><button class="btn sec" data-a="mgrset">Changer le nom ou le code</button><button class="btn del" data-a="mgrdel">Supprimer le manager</button></div>
+      <div class="row" style="flex-wrap:wrap;margin-top:6px"><div class="g"><b>☁️ Mes sites sur tous mes téléphones</b><small>${mcfg ? `Espace manager « ${esc(mcfg.ws)} »${mcfg.error ? ' · <span class="warn">' + esc(mcfg.error) + '</span>' : mcfg.last ? ' · mis à jour le ' + new Date(mcfg.last).toLocaleString('fr-FR') : ''}. Sur un autre téléphone : « Je suis déjà manager sur un autre téléphone », avec cet espace et sa phrase.` : 'Avec un espace manager et une phrase, vous retrouvez tous vos sites sur n\'importe quel téléphone, sans les régler un par un.'}</small></div></div>
+      <div class="bar">${mcfg ? '<button class="btn sec" data-a="mcsync">🔄 Mettre à jour mes sites</button><button class="btn sec" data-a="mcoff">Déconnecter cet espace</button>' : '<button class="btn" data-a="mcon">☁️ Activer l\'espace manager</button>'}</div>` : ''}`
+      : `<p class="mut" style="margin-top:0">Le <b>manager</b> a accès à <b>tous les sites</b> de ce téléphone. Les gérants, eux, ne voient que leur propre site. Son code PIN (4 chiffres) n'est pas un profil de site : il reste sur ce téléphone.</p><button class="btn full" data-a="mgrset">👑 Créer le manager</button><button class="btn full sec" data-a="mclogin" style="margin-top:8px">☁️ Je suis déjà manager sur un autre téléphone</button>`}</div>`; };
   const siteRows = del => { const r = sitesReg(), mg = isOwner(); return r.list.filter(x => mg || x.id === r.active).map(x => { const on = x.id === r.active, nm = on ? db.name : x.name || 'Site sans nom'; return `<div class="row"><div class="g"><b>${on ? '📍' : '🛰️'} ${esc(nm)}</b><small>${on ? 'Site ouvert' : mg ? 'Touchez Ouvrir pour passer sur ce site' : 'Un gérant peut ouvrir ce site'}</small></div>${on || !mg ? '' : `<button class="btn sm" data-a="siteopen" data-v="${esc(x.id)}">Ouvrir</button>${del ? `<button class="btn sm del" data-a="sitedel" data-v="${esc(x.id)}" aria-label="Supprimer ce site">🗑</button>` : ''}`}</div>`; }).join(''); };
   const sitesCard = () => { const r = sitesReg(); return `<div class="card">${siteRows(true)}${r.list.length > 1 ? '<p class="mut" style="margin:8px 0;font-size:13px">Pour supprimer un site de ce téléphone : touchez la corbeille à côté de son nom.</p>' : ''}
     <button class="btn full" data-a="siteadd">➕ Ajouter un site</button><p class="mut" style="margin:8px 0 0;font-size:13px">Chaque site a ses propres ventes, tickets, forfaits et sa synchronisation. Le nouveau site s'ouvre vide : réglez ensuite son nom, ses forfaits et son routeur.</p></div>`; };
@@ -946,7 +948,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
     if (pass.length < 8) throw new Error('La phrase secrète doit contenir au moins 8 caractères');
     const keys = await derive(ws, pass), prev = cfg; cfg = { url, anon: anon.trim(), ws, key: keys.key, token: keys.token, base: null, version: 0, last: 0 };
     try { await rpc('cispol_head', auth()); } catch (e) { cfg = prev; if (e.forbidden) throw new Error('Cet espace existe déjà avec une autre phrase secrète'); if (e.missing) throw new Error("Le script SQL n'a pas été exécuté dans Supabase"); throw new Error(e.message === 'Failed to fetch' ? "Impossible de joindre l'adresse Supabase" : e.message); }
-    saveCfg(); dirty = true; setStatus('idle'); return SY.now();
+    saveCfg(); dirty = true; setStatus('idle'); mcPush(prev && prev.ws && prev.ws !== ws ? [prev.ws] : []); return SY.now();
   };
   SY.disconnect = () => { cfg = null; try { localStorage.removeItem(CKEY); } catch (e) {} setStatus('off'); SY.summary = ''; };
   window.__sync = SY;
@@ -978,6 +980,74 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   };
   OS.disconnect = () => { ocfg = null; OS.data = null; OS.at = 0; OS.error = ''; try { localStorage.removeItem(OKEY); } catch (e) {} };
   window.__sites = OS;
+  // ---------- Manager space: one phrase brings every site to any phone ----------
+  // A list of the manager's sites (each with its own sync keys) is kept encrypted in its own workspace of the same Supabase project, sealed with the manager
+  // phrase. Typing that workspace name and phrase on any phone recreates the sites there, each one then syncing by itself. Without the phrase nothing can be read.
+  const MCKEY = 'wifizone-mgrcloud';
+  let mcfg = null; try { mcfg = JSON.parse(localStorage.getItem(MCKEY)); } catch (e) {}
+  const saveMc = () => { try { if (mcfg) localStorage.setItem(MCKEY, js(mcfg)); else localStorage.removeItem(MCKEY); } catch (e) {} };
+  const sealWith = async (obj, c) => { const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(c.key), te.encode(js(obj)))), out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return toB64(out); };
+  const mcNorm = ({ url, anon, ws, pass }) => {
+    url = String(url || '').trim().replace(/\/+$/, ''); if (!/^https?:\/\//.test(url)) url = 'https://' + url;
+    ws = String(ws || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, ''); if (!ws) throw new Error("Nom d'espace invalide");
+    if (String(pass || '').length < 8) throw new Error('La phrase secrète doit contenir au moins 8 caractères');
+    return { url, anon: String(anon || '').trim(), ws, pass };
+  };
+  const mcErr = e => e.forbidden ? 'Phrase secrète incorrecte pour cet espace manager' : e.missing ? "Le script SQL n'a pas été exécuté dans Supabase" : e.message === 'Failed to fetch' ? "Impossible de joindre l'adresse Supabase" : e.message;
+  // the sites of this phone that have a sync configuration: { name, cfg: { url, anon, ws, key, token } }
+  const localSites = () => { const r = sitesReg(), out = [];
+    r.list.forEach(x => { let c = null; if (x.id === r.active) c = cfg; else { try { c = JSON.parse(localStorage.getItem('wifizone-sync' + (x.id ? '-' + x.id : ''))); } catch (e) {} }
+      if (c && c.ws && c.key && c.token) out.push({ id: x.id, name: x.id === r.active ? db.name : x.name, cfg: { url: c.url, anon: c.anon, ws: c.ws, key: c.key, token: c.token } }); });
+    return out; };
+  // write this phone's sites into the manager space (merged with what is already there: a phone never erases the others' sites)
+  const mcPush = async (remove = []) => {
+    if (!mcfg || !mgrOpen()) return false;
+    try {
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const a = { p_ws: mcfg.ws, p_token: mcfg.token }, head = await rpc('cispol_head', a, mcfg); let remote = [], version = 0;
+        if (head.exists) { const r = await rpc('cispol_pull', a, mcfg); remote = (await unseal(r.blob, mcfg)).sites || []; version = r.version; }
+        const by = new Map(remote.filter(x => x.cfg && !remove.includes(x.cfg.ws)).map(x => [x.cfg.ws, x]));
+        localSites().forEach(x => by.set(x.cfg.ws, { name: x.name, cfg: x.cfg }));
+        const res = await rpc('cispol_push', { ...a, p_blob: await sealWith({ v: 1, sites: [...by.values()] }, mcfg), p_base: version }, mcfg);
+        if (res.ok) { mcfg.version = res.version; mcfg.last = Date.now(); saveMc(); return true; }
+      }
+    } catch (e) { mcfg.error = mcErr(e); saveMc(); }
+    return false;
+  };
+  // bring the sites of the manager space that this phone does not have yet (empty copies: each fills itself by syncing when opened)
+  const mcImport = async c => {
+    const a = { p_ws: c.ws, p_token: c.token }; let head;
+    try { head = await rpc('cispol_head', a, c); } catch (e) { throw new Error(mcErr(e)); }
+    if (!head.exists) throw new Error("Aucun espace manager « " + c.ws + " » : vérifiez le nom, ou activez-le d'abord depuis un téléphone où vos sites sont déjà réglés");
+    const r = await rpc('cispol_pull', a, c), list = (await unseal(r.blob, c)).sites || [], have = new Set(localSites().map(x => x.cfg.ws)), reg = sitesReg(); let added = 0, first = '';
+    for (const x of list) if (x.cfg && x.cfg.ws && !have.has(x.cfg.ws)) {
+      const id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      try { localStorage.setItem('wifizone-v1-' + id, js({ name: x.name, ssid: x.name, forfaits: [] })); localStorage.setItem('wifizone-sync-' + id, js({ ...x.cfg, base: null, version: 0, last: 0 })); } catch (e) { throw new Error('Stockage plein'); }
+      reg.list.push({ id, name: x.name }); added++; first = first || id; have.add(x.cfg.ws);
+    }
+    try { localStorage.setItem(SITES_KEY, js(reg)); } catch (e) {} c.version = r.version; return { added, first, total: list.length };
+  };
+  // a phone that has never been used: its empty first site is replaced by the imported ones
+  const pristineDefault = () => { try { const d = JSON.parse(localStorage.getItem('wifizone-v1') || '{}'); return !['sales', 'tickets', 'users', 'lots', 'expenses', 'loans'].some(k => (d[k] || []).length) && !localStorage.getItem('wifizone-sync'); } catch (e) { return false; } };
+  // sign in as manager on a new phone: manager space + phrase, and a PIN for this phone
+  const mcLogin = async o => {
+    const n = mcNorm(o), pin = String(o.pin || ''); if (!/^\d{4}$/.test(pin)) throw new Error('Le code PIN doit avoir 4 chiffres'); if (pin !== String(o.pin2 || '')) throw new Error('Les deux codes sont différents');
+    if (await pinTakenAnywhere(pin)) throw new Error('Ce code PIN est déjà celui d\'un profil sur ce téléphone : choisissez-en un autre');
+    const keys = await derive(n.ws, n.pass), c = { url: n.url, anon: n.anon, ws: n.ws, key: keys.key, token: keys.token, version: 0, last: 0 };
+    const res = await mcImport(c), reg = sitesReg();
+    if (res.added && pristineDefault() && reg.list.some(x => x.id === '')) { reg.list = reg.list.filter(x => x.id !== ''); try { localStorage.removeItem('wifizone-v1'); } catch (e) {} }
+    if (res.first && !reg.list.some(x => x.id === reg.active)) reg.active = res.first;
+    const salt = uid() + uid(), rec = { name: String(o.name || '').trim() || 'Manager', salt, hash: await hashPin(pin, salt) };
+    try { localStorage.setItem(SITES_KEY, js(reg)); localStorage.setItem(MKEY, js(rec)); } catch (e) { throw new Error('Stockage plein'); }
+    mcfg = c; saveMc(); mgrTouch(); return res;
+  };
+  // activate the manager space from a phone where the sites are already set up
+  const mcActivate = async o => {
+    const n = mcNorm(o), keys = await derive(n.ws, n.pass), c = { url: n.url, anon: n.anon, ws: n.ws, key: keys.key, token: keys.token, version: 0, last: 0 };
+    try { await rpc('cispol_head', { p_ws: c.ws, p_token: c.token }, c); } catch (e) { throw new Error(e.forbidden ? 'Cet espace existe déjà avec une autre phrase secrète' : mcErr(e)); }
+    const prev = mcfg; mcfg = c; saveMc(); if (!(await mcPush())) { const m = mcfg.error; mcfg = prev; saveMc(); throw new Error(m || 'Envoi impossible'); } return localSites().length;
+  };
+  window.__mc = { push: mcPush, import: () => mcfg && mcImport(mcfg), cfg: () => mcfg };
   const syncCard = () => {
     const when = cfg && cfg.last ? new Date(cfg.last).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : 'jamais';
     const stt = { off: 'Non configurée', idle: 'Active', busy: 'En cours…', error: 'Erreur', offline: 'Hors connexion' }[SY.status], cls = { idle: 'ok', error: 'bad', offline: 'warn' }[SY.status] || '';
@@ -1020,6 +1090,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
     if (k === 'w:new') return userForm(null, 'first', true);
     if (k === 'w:join') return A.syncsetup();
     if (k === 'w:mgr') return managerLogin();
+    if (k === 'w:mclogin') return A.mclogin();
     if (k === 'x') { if (L.mode === 'profile' || L.mode === 'approve') return profileLock(); if (L.cancel) { lockEl.classList.remove('on'); lockEl.innerHTML = ''; } return; }
     if (k === 'd') L.buf = L.buf.slice(0, -1); else if (L.buf.length < L.len) L.buf += k;
     drawLock(); if (L.buf.length === L.len) { const pin = L.buf, cb = L.cb; setTimeout(() => cb(pin), 120); }
@@ -1052,7 +1123,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   const managerPinOk = async pin => { const m = managerRec(); return !!m && await hashPin(pin, m.salt) === m.hash; };
   // who may see and change the list of sites: anyone who is a gérant while no manager exists; only the unlocked manager once there is one
   const isOwner = () => managerSet() ? mgrOpen() : isMgr();
-  const SITE_ACTS = new Set(['sitemenu', 'siteopen', 'siteadd', 'sitedel', 'mgrset', 'mgrdel']);
+  const SITE_ACTS = new Set(['sitemenu', 'siteopen', 'siteadd', 'sitedel', 'mgrset', 'mgrdel', 'mcon', 'mcsync', 'mcoff']);
   // is this PIN already a profile PIN on any site of this phone? (the manager's PIN must be unique everywhere)
   const pinTakenAnywhere = async pin => {
     const r = sitesReg();
@@ -1069,7 +1140,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   const needsWelcome = () => !profilesOn() && !db.noProfiles && !mgrOpen();
   const welcomeScreen = () => {
     me = null;
-    lockEl.innerHTML = `<img src="logo.svg" alt="" style="width:110px;height:110px;margin-bottom:6px"><h2>Bienvenue</h2><p style="max-width:330px;line-height:1.5">Avant de commencer, créez les <b>deux gérants</b> : ils ont tous les droits. Les personnes ajoutées ensuite seront des <b>vendeurs</b>, et chacun entrera simplement son code PIN.</p><div class="who"><button data-k="w:new">Créer les deux profils gérant<small>Première installation</small></button><button data-k="w:join">Cet appareil rejoint les autres<small>Synchronisation : récupérer les profils existants</small></button>${managerSet() ? '<button data-k="w:mgr">Je suis le manager<small>Code du manager : accès à tous les sites</small></button>' : ''}</div>`;
+    lockEl.innerHTML = `<img src="logo.svg" alt="" style="width:110px;height:110px;margin-bottom:6px"><h2>Bienvenue</h2><p style="max-width:330px;line-height:1.5">Avant de commencer, créez les <b>deux gérants</b> : ils ont tous les droits. Les personnes ajoutées ensuite seront des <b>vendeurs</b>, et chacun entrera simplement son code PIN.</p><div class="who"><button data-k="w:new">Créer les deux profils gérant<small>Première installation</small></button><button data-k="w:join">Cet appareil rejoint les autres<small>Synchronisation : récupérer les profils existants</small></button>${managerSet() ? '<button data-k="w:mgr">Je suis le manager<small>Code du manager : accès à tous les sites</small></button>' : '<button data-k="w:mclogin">Je suis le manager<small>Retrouver tous mes sites avec mon espace manager</small></button>'}</div>`;
     lockEl.classList.add('on'); draw();
   };
   const isMgr = () => !profilesOn() || !!(me && (me.role === 'gerant' || me.role === 'manager'));
@@ -1265,6 +1336,25 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
       ...x.S.map(s => [s.date, hhmm(s.ts), 'Vente', `${s.qty} × ${fname(s.fid)}`, s.ref || '', s.mode, 'CDF', s.amount, s.amount]), ...x.E.map(e => [e.date, hhmm(e.ts || 0), 'Dépense', e.label || e.cat, '', e.mode, e.cur, -e.amount, -expCDF(e)])].sort((a, b) => a[0].localeCompare(b[0]));
       download(`wifizone-${st.rm}.csv`, '﻿' + rows.map(r => r.map(q).join(';')).join('\n'), 'text/csv'); },
     saveset: () => { const r = Math.round(+$('s_rate').value); if (!(r > 0)) return toast('Taux invalide'); db.name = $('s_name').value.trim() || 'WiFi Zone'; db.rate = r; db.server = $('s_server').value.trim() || 'hotspot-cispol'; db.ssid = $('s_ssid').value.trim() || 'WiFi Zone'; db.loginHost = $('s_host').value.trim(); db.seuil = Math.max(0, parseInt($('s_seuil').value, 10) || 0); save(); draw(); toast('Réglages enregistrés'); },
+    mcon: () => { if (!mgrOpen()) return toast('Réservé au manager'); modal('Activer l\'espace manager', `<p class="mut" style="margin-top:0">Vos sites seront gardés <b>chiffrés</b> dans cet espace. Avec son nom et sa phrase, vous les retrouverez sur n'importe quel téléphone. <b>Cette phrase ouvre tous vos sites</b> : longue, secrète, jamais donnée à un gérant. Notez-la.</p>
+      <label>URL du projet Supabase</label><input id="mc_url" value="${esc(cfg ? cfg.url : '')}" placeholder="https://xxxx.supabase.co" autocapitalize="none" autocomplete="off">
+      <label>Clé publique (anon / publishable)</label><input id="mc_anon" value="${esc(cfg ? cfg.anon : '')}" autocapitalize="none" autocomplete="off">
+      <label>Nom de l'espace manager</label><input id="mc_ws" placeholder="Ex. manager-kimwenza" autocapitalize="none" autocomplete="off">
+      <label>Phrase secrète du manager (8 caractères minimum)</label><input id="mc_pass" type="password" autocomplete="off"><p id="mc_msg" class="warn"></p>`, () => {
+      const msg = $('mc_msg'), btn = $('dok'); msg.textContent = ''; btn.disabled = true; btn.textContent = 'Connexion…';
+      mcActivate({ url: $('mc_url').value, anon: $('mc_anon').value, ws: $('mc_ws').value, pass: $('mc_pass').value }).then(n => { dlg.close(); draw(); toast(`Espace manager activé : ${n} site(s) enregistré(s)`); }).catch(e => { msg.textContent = e.message; btn.disabled = false; btn.textContent = 'Enregistrer'; }); return false; }, 'Enregistrer'); },
+    mcsync: async () => { if (!mgrOpen() || !mcfg) return; toast('Mise à jour…'); const ok = await mcPush(); let n = 0; try { n = (await mcImport(mcfg)).added; saveMc(); } catch (e) { mcfg.error = e.message; saveMc(); } draw(); toast(ok ? (n ? `${n} site(s) ajouté(s) à ce téléphone` : 'Sites à jour') : 'Mise à jour impossible : ' + (mcfg.error || '')); },
+    mcoff: () => { if (!mgrOpen()) return; if (!confirm('Déconnecter l\'espace manager de ce téléphone ? Vos sites restent sur ce téléphone et dans l\'espace ; vous pourrez vous reconnecter avec son nom et sa phrase.')) return; mcfg = null; saveMc(); draw(); toast('Espace manager déconnecté de ce téléphone'); },
+    mclogin: () => modal('Je suis déjà manager', `<p class="mut" style="margin-top:0">Saisissez l'espace manager et sa phrase : vos sites reviennent sur ce téléphone, chacun se remplit tout seul.</p>
+      <label>URL du projet Supabase</label><input id="ml_url" value="${esc(cfg ? cfg.url : '')}" placeholder="https://xxxx.supabase.co" autocapitalize="none" autocomplete="off">
+      <label>Clé publique (anon / publishable)</label><input id="ml_anon" value="${esc(cfg ? cfg.anon : '')}" autocapitalize="none" autocomplete="off">
+      <label>Nom de l'espace manager</label><input id="ml_ws" autocapitalize="none" autocomplete="off">
+      <label>Phrase secrète du manager</label><input id="ml_pass" type="password" autocomplete="off">
+      <label>Nom du manager (facultatif)</label><input id="ml_name" autocomplete="off">
+      <label>Code PIN de ce téléphone (4 chiffres)</label><input id="ml_pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+      <label>Confirmer le code PIN</label><input id="ml_pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><p id="ml_msg" class="warn"></p>`, () => {
+      const msg = $('ml_msg'), btn = $('dok'); msg.textContent = ''; btn.disabled = true; btn.textContent = 'Connexion…';
+      mcLogin({ url: $('ml_url').value, anon: $('ml_anon').value, ws: $('ml_ws').value, pass: $('ml_pass').value, name: $('ml_name').value, pin: $('ml_pin').value, pin2: $('ml_pin2').value }).then(r => { dlg.close(); toast(`${r.added} site(s) retrouvé(s)`); setTimeout(() => location.reload(), 600); }).catch(e => { msg.textContent = e.message; btn.disabled = false; btn.textContent = 'Se connecter'; }); return false; }, 'Se connecter'),
     mgrset: () => { const m = managerRec(); if (m && !mgrOpen()) return A.sitemenu(); modal(m ? 'Modifier le manager' : 'Créer le manager', `<p class="mut" style="margin-top:0">Le manager voit <b>tous les sites</b> de ce téléphone et en a tous les droits. Notez bien son code PIN.</p><label>Nom</label><input id="m_name" value="${esc(m ? m.name || '' : 'Manager')}" autocomplete="off">${pinFields(!!m)}<p id="u_msg" class="warn"></p>`, () => {
       const name = $('m_name').value.trim() || 'Manager', pin = $('u_pin').value, pin2 = $('u_pin2').value, msg = $('u_msg');
       if ((!m || pin) && !/^\d{4}$/.test(pin)) { msg.textContent = 'Le code PIN doit avoir 4 chiffres'; return false; }
@@ -1284,6 +1374,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
         lockState.fails++; lockState.buf = '';
         if (lockState.fails >= 5) { lockState.until = Date.now() + 30000; lockState.fails = 0; drawLock('Trop d\'essais : attendez 30 secondes'); } else drawLock('Code du manager incorrect');
       }, { cancel: true, msg: 'Seul le manager voit tous les sites' }); }
+      if (mcfg && mgrOpen()) mcImport(mcfg).then(r => { if (r.added) { saveMc(); if (dlg.open) A.sitemenu(); } }).catch(() => {});
       modal('Mes sites', `<div class="card" style="margin:0 0 10px">${siteRows(false)}</div>${isOwner() ? '<button type="button" class="btn full" data-a="siteadd">➕ Ajouter un site</button>' : ''}`, null); },
     siteadd: () => !isOwner() ? toast('Réservé au manager') : modal('Ajouter un site', '<label>Nom du site</label><input id="n_site" placeholder="Ex. Wifi zone home" autocomplete="off"><p class="mut" style="font-size:13px;margin-bottom:0">Le nouveau site s\'ouvre <b>entièrement neuf</b> : aucun profil, aucun forfait. Vous créez ensuite ses gérants, ses forfaits, son routeur et ses tickets.</p>', () => {
       const name = $('n_site').value.trim(); if (!name) { toast('Donnez un nom au site'); return false; }
