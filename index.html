@@ -99,7 +99,7 @@ input:focus,select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 4
 dialog{border:0;border-radius:24px;padding:20px;width:min(92vw,470px);background:var(--card);color:var(--txt);box-shadow:0 24px 60px rgba(0,0,0,.4)}
 dialog::backdrop{background:rgba(6,12,28,.55);backdrop-filter:blur(3px)}dialog h3{margin:0 0 8px;font-size:19px}
 .end{display:flex;gap:10px;margin-top:16px}.end .btn{flex:1}
-#lock{position:fixed;inset:0;z-index:50;background:var(--navy);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}#lock.on{display:flex}#lock h2{color:#fff;font-size:22px;margin:0 0 4px;text-transform:none;letter-spacing:0}#lock p{opacity:.85;margin:0 0 16px;min-height:22px}
+#lock{position:fixed;inset:0;z-index:50;background:var(--navy);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}#lock.on{display:flex}#gate{position:fixed;inset:0;z-index:40;background:var(--navy);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}#gate.on{display:flex}#gate h2{color:#fff;font-size:22px;margin:0;text-transform:none;letter-spacing:0}#gate p{max-width:340px;opacity:.9;margin:0}#gate .btn{width:100%;max-width:320px}#lock h2{color:#fff;font-size:22px;margin:0 0 4px;text-transform:none;letter-spacing:0}#lock p{opacity:.85;margin:0 0 16px;min-height:22px}
 .dots{display:flex;gap:12px;margin:8px 0 18px}.dots i{width:16px;height:16px;border-radius:50%;border:2px solid #fff}.dots i.f{background:#fff}
 .pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px}.pad button{width:72px;height:72px;border-radius:50%;border:0;background:#ffffff22;color:#fff;font-size:24px;font-weight:600;cursor:pointer}.pad button:active{background:#ffffff55}
 #lock .lnk{background:none;border:0;color:#fff;opacity:.8;margin-top:18px;text-decoration:underline;font-size:14px;cursor:pointer}
@@ -249,7 +249,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
 <nav id="nav"></nav>
 <dialog id="dlg"></dialog>
 <div id="planche"></div>
-<div id="lock"></div>
+<div id="lock"></div><div id="gate"></div>
 <div id="toast" popover="manual"></div>
 <script>
 // WiFi Zone Manager: single-file PWA (sales of tickets, expenses, daily closing, reports). Data stays in this browser (localStorage).
@@ -259,7 +259,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   const SITES_KEY = 'wifizone-sites';
   const sitesReg = () => { try { const r = JSON.parse(localStorage.getItem(SITES_KEY)); if (r && Array.isArray(r.list) && r.list.some(x => x.id === r.active)) return r; } catch (e) {} return { active: '', list: [{ id: '', name: '' }] }; };
   const SITE = sitesReg().active, SFX = SITE ? '-' + SITE : '';
-  const $ = id => document.getElementById(id), KEY = 'wifizone-v1' + SFX, VERSION = 'v56'; // VERSION must match CACHE in sw.js
+  const $ = id => document.getElementById(id), KEY = 'wifizone-v1' + SFX, VERSION = 'v57'; // VERSION must match CACHE in sw.js
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pad = n => String(n).padStart(2, '0');
   const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -725,11 +725,11 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
       <div class="sbadges">${b(db.pin ? 'ok' : 'warn', '🔐', db.pin ? 'Protégé par PIN' : 'Sans PIN', db.pin ? '' : 'setpin')}${b(lb !== null && lb <= 3 ? 'ok' : 'warn', '💾', lb === null ? 'Aucune sauvegarde' : lb === 0 ? 'Sauvegardé aujourd\'hui' : `Sauvegarde il y a ${lb} j`, 'backup')}${b(sy ? 'ok' : '', '🔄', sy ? 'Synchronisé' : 'Hors synchronisation')}</div></section>`; };
   const managerCard = () => { const m = managerRec();
     return `<h2>Manager</h2><div class="card">${m ? `<div class="row"><div class="g"><b>👑 ${esc(m.name || 'Manager')}</b><small>${mgrOpen() ? 'Manager connecté : il voit tous les sites de ce téléphone' : 'Pour modifier le manager, touchez le nom du site en haut et tapez son code'}</small></div></div>
-      ${mgrOpen() ? `<div class="bar"><button class="btn sec" data-a="mgrset">Changer le nom ou le code</button><button class="btn del" data-a="mgrdel">Supprimer le manager</button></div>
+      ${mgrOpen() ? `<label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-size:14px"><input type="checkbox" data-a="syncreq" style="width:auto" ${syncRequired() ? 'checked' : ''}> Désactiver les sites non synchronisés <span class="mut">(sauf pour le manager)</span></label><div class="bar"><button class="btn sec" data-a="mgrset">Changer le nom ou le code</button><button class="btn del" data-a="mgrdel">Supprimer le manager</button></div>
       <div class="row" style="flex-wrap:wrap;margin-top:6px"><div class="g"><b>☁️ Mes sites sur tous mes téléphones</b><small>${mcfg ? `Espace manager « ${esc(mcfg.ws)} »${mcfg.error ? ' · <span class="warn">' + esc(mcfg.error) + '</span>' : mcfg.last ? ' · mis à jour le ' + new Date(mcfg.last).toLocaleString('fr-FR') : ''}. Sur un autre téléphone : « Je suis déjà manager sur un autre téléphone », avec cet espace et sa phrase.` : 'Avec un espace manager et une phrase, vous retrouvez tous vos sites sur n\'importe quel téléphone, sans les régler un par un.'}</small></div></div>
       <div class="bar">${mcfg ? '<button class="btn sec" data-a="mcsync">🔄 Mettre à jour mes sites</button><button class="btn sec" data-a="mcoff">Déconnecter cet espace</button>' : '<button class="btn" data-a="mcon">☁️ Activer l\'espace manager</button>'}</div>` : ''}`
       : `<p class="mut" style="margin-top:0">Le <b>manager</b> a accès à <b>tous les sites</b> de ce téléphone. Les gérants, eux, ne voient que leur propre site. Son code PIN (4 chiffres) n'est pas un profil de site : il reste sur ce téléphone.</p><button class="btn full" data-a="mgrset">👑 Créer le manager</button><button class="btn full sec" data-a="mclogin" style="margin-top:8px">☁️ Je suis déjà manager sur un autre téléphone</button>`}</div>`; };
-  const siteRows = del => { const r = sitesReg(), mg = isOwner(); return r.list.filter(x => mg || x.id === r.active).map(x => { const on = x.id === r.active, nm = on ? db.name : x.name || 'Site sans nom'; return `<div class="row"><div class="g"><b>${on ? '📍' : '🛰️'} ${esc(nm)}</b><small>${on ? 'Site ouvert' : mg ? 'Touchez Ouvrir pour passer sur ce site' : 'Un gérant peut ouvrir ce site'}</small></div>${on || !mg ? '' : `<button class="btn sm" data-a="siteopen" data-v="${esc(x.id)}">Ouvrir</button>${del ? `<button class="btn sm del" data-a="sitedel" data-v="${esc(x.id)}" aria-label="Supprimer ce site">🗑</button>` : ''}`}</div>`; }).join(''); };
+  const siteRows = del => { const r = sitesReg(), mg = isOwner(); return r.list.filter(x => mg || x.id === r.active).map(x => { const on = x.id === r.active, nm = on ? db.name : x.name || 'Site sans nom', off = syncRequired() && !siteSynced(x.id); return `<div class="row"><div class="g"><b>${on ? '📍' : '🛰️'} ${esc(nm)}</b><small>${on ? 'Site ouvert' : mg ? 'Touchez Ouvrir pour passer sur ce site' : 'Un gérant peut ouvrir ce site'}${off ? ' · <span class="warn">⛔ Non synchronisé : désactivé</span>' : ''}</small></div>${on || !mg ? '' : `<button class="btn sm" data-a="siteopen" data-v="${esc(x.id)}">${off ? 'Ouvrir pour le relier' : 'Ouvrir'}</button>${del ? `<button class="btn sm del" data-a="sitedel" data-v="${esc(x.id)}" aria-label="Supprimer ce site">🗑</button>` : ''}`}</div>`; }).join(''); };
   const sitesCard = () => { const r = sitesReg(); return `<div class="card">${siteRows(true)}${r.list.length > 1 ? '<p class="mut" style="margin:8px 0;font-size:13px">Pour supprimer un site de ce téléphone : touchez la corbeille à côté de son nom.</p>' : ''}
     <button class="btn full" data-a="siteadd">➕ Ajouter un site</button><p class="mut" style="margin:8px 0 0;font-size:13px">Chaque site a ses propres ventes, tickets, forfaits et sa synchronisation. Le nouveau site s'ouvre vide : réglez ensuite son nom, ses forfaits et son routeur.</p></div>`; };
   views.set = () => ({ title: 'Réglages', sub: db.name, html: `
@@ -849,6 +849,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
 
   const setAnim = v => { try { if (v === 'balanced') localStorage.removeItem('wifizone-anim'); else localStorage.setItem('wifizone-anim', v); } catch (e) {} sky(); };
   const draw = () => {
+    applyGate();
     if (!canView(st.tab)) st.tab = 'sell';
     const v = views[st.tab](); $('ttl').textContent = v.title; $('sub').textContent = (v.sub || '') + (me ? ' · 👤 ' + me.name : ''); if (mgrOpen()) mgrTouch(); { const sb2 = $('siteBtn'); if (sb2) sb2.textContent = '📍 ' + (db.name || 'Site') + (mgrOpen() ? ' 👑' : '') + (isOwner() && sitesReg().list.length > 1 ? ' ▾' : ''); } { const lb = $('lockBtn'); if (lb) lb.style.display = (db.pin || profilesOn()) ? 'grid' : 'none'; } $('view').innerHTML = v.html;
     $('nav').innerHTML = NAV.filter(([k]) => canView(k)).map(([k, i, t]) => `<button class="${(st.tab === 'sales' || st.tab === 'vend' ? 'rep' : st.tab === 'free' ? 'tix' : st.tab === 'sites' ? 'set' : st.tab) === k ? 'on' : ''}" data-a="tab" data-v="${k}"><b>${i}</b>${t}</button>`).join('');
@@ -1123,7 +1124,15 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   const managerPinOk = async pin => { const m = managerRec(); return !!m && await hashPin(pin, m.salt) === m.hash; };
   // who may see and change the list of sites: anyone who is a gérant while no manager exists; only the unlocked manager once there is one
   const isOwner = () => managerSet() ? mgrOpen() : isMgr();
-  const SITE_ACTS = new Set(['sitemenu', 'siteopen', 'siteadd', 'sitedel', 'mgrset', 'mgrdel', 'mcon', 'mcsync', 'mcoff']);
+  const SITE_ACTS = new Set(['sitemenu', 'siteopen', 'siteadd', 'sitedel', 'mgrset', 'mgrdel', 'mcon', 'mcsync', 'mcoff', 'syncreq']);
+  // A site that is not synchronized is switched off (it cannot be used until it is linked to its workspace). The manager is not affected. The choice belongs to the phone:
+  // on by default once a manager exists on it, and the manager can turn it off.
+  const SREQ = 'wifizone-requiresync', GATE_OK = new Set(['syncsetup', 'gatemgr']);
+  const syncRequired = () => { try { const v = localStorage.getItem(SREQ); return v === null ? managerSet() : v === '1'; } catch (e) { return false; } };
+  const siteSynced = id => { if (id === sitesReg().active) return !!(cfg && cfg.ws); try { const c = JSON.parse(localStorage.getItem('wifizone-sync' + (id ? '-' + id : ''))); return !!(c && c.ws); } catch (e) { return false; } };
+  const siteGated = () => syncRequired() && !(cfg && cfg.ws) && !mgrOpen();
+  const applyGate = () => { const g = $('gate'); if (!g) return; const on = siteGated(); g.classList.toggle('on', on);
+    if (on) g.innerHTML = `<img src="logo.svg" alt="" style="width:84px;height:84px"><h2>Site désactivé</h2><p><b>${esc(db.name)}</b> n'est pas synchronisé. Reliez-le à son espace pour l'utiliser : il se réactive tout de suite.</p><button class="btn" data-a="syncsetup">🔗 Relier ce site</button>${managerSet() ? '<button class="btn sec" data-a="gatemgr">👑 Je suis le manager</button>' : ''}`; };
   // is this PIN already a profile PIN on any site of this phone? (the manager's PIN must be unique everywhere)
   const pinTakenAnywhere = async pin => {
     const r = sitesReg();
@@ -1145,7 +1154,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   };
   const isMgr = () => !profilesOn() || !!(me && (me.role === 'gerant' || me.role === 'manager'));
   const canView = v => isMgr() || (!!me && SELLER_VIEWS.includes(v));
-  const canAct = a => isMgr() || (!!me && SELLER_ACTS.has(a)) || (SITE_ACTS.has(a) && mgrOpen());
+  const canAct = a => siteGated() ? GATE_OK.has(a) : (isMgr() || (!!me && SELLER_ACTS.has(a)) || (SITE_ACTS.has(a) && mgrOpen()));
   const findByPin = async (pin, exceptId) => { for (const u of db.users) if (u.id !== exceptId && await hashPin(pin, u.salt) === u.hash) return u; return null; };
   // a new vendeur registers himself (name + PIN) once a gérant has approved by typing his own PIN
   const approveNewSeller = () => askPin('Accord d\'un gérant', async pin => {
@@ -1336,6 +1345,8 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
       ...x.S.map(s => [s.date, hhmm(s.ts), 'Vente', `${s.qty} × ${fname(s.fid)}`, s.ref || '', s.mode, 'CDF', s.amount, s.amount]), ...x.E.map(e => [e.date, hhmm(e.ts || 0), 'Dépense', e.label || e.cat, '', e.mode, e.cur, -e.amount, -expCDF(e)])].sort((a, b) => a[0].localeCompare(b[0]));
       download(`wifizone-${st.rm}.csv`, '﻿' + rows.map(r => r.map(q).join(';')).join('\n'), 'text/csv'); },
     saveset: () => { const r = Math.round(+$('s_rate').value); if (!(r > 0)) return toast('Taux invalide'); db.name = $('s_name').value.trim() || 'WiFi Zone'; db.rate = r; db.server = $('s_server').value.trim() || 'hotspot-cispol'; db.ssid = $('s_ssid').value.trim() || 'WiFi Zone'; db.loginHost = $('s_host').value.trim(); db.seuil = Math.max(0, parseInt($('s_seuil').value, 10) || 0); save(); draw(); toast('Réglages enregistrés'); },
+    syncreq: () => { if (!mgrOpen()) return; try { localStorage.setItem(SREQ, syncRequired() ? '0' : '1'); } catch (e) {} draw(); toast(syncRequired() ? 'Les sites non synchronisés sont désactivés' : 'Les sites non synchronisés restent utilisables'); },
+    gatemgr: () => managerLogin(),
     mcon: () => { if (!mgrOpen()) return toast('Réservé au manager'); modal('Activer l\'espace manager', `<p class="mut" style="margin-top:0">Vos sites seront gardés <b>chiffrés</b> dans cet espace. Avec son nom et sa phrase, vous les retrouverez sur n'importe quel téléphone. <b>Cette phrase ouvre tous vos sites</b> : longue, secrète, jamais donnée à un gérant. Notez-la.</p>
       <label>URL du projet Supabase</label><input id="mc_url" value="${esc(cfg ? cfg.url : '')}" placeholder="https://xxxx.supabase.co" autocapitalize="none" autocomplete="off">
       <label>Clé publique (anon / publishable)</label><input id="mc_anon" value="${esc(cfg ? cfg.anon : '')}" autocapitalize="none" autocomplete="off">
@@ -1463,7 +1474,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   A.keys = () => modal('⌨ Raccourcis clavier', `<div class="keys"><h2 style="margin:6px 0">Aller à</h2>${Object.entries(KEYS_NAV).filter(([, [v]]) => canView(v)).map(([k, [, t]]) => `<div><kbd>${k.toUpperCase()}</kbd><span>${t}</span></div>`).join('')}<h2 style="margin:14px 0 6px">Sur l'écran Vendre</h2><div><kbd>+</kbd> <kbd>−</kbd><span>Quantité</span></div><div><kbd>1</kbd>…<kbd>9</kbd><span>Choisir le forfait</span></div><div><kbd>Entrée</kbd><span>Enregistrer la vente</span></div><h2 style="margin:14px 0 6px">Partout</h2><div><kbd>?</kbd><span>Cette aide</span></div><div><kbd>Échap</kbd><span>Fermer la fenêtre</span></div></div>`);
   document.addEventListener('keydown', e => {
     const t = e.target; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
-    if (dlg.open || e.ctrlKey || e.metaKey || e.altKey || (lockEl && lockEl.classList.contains('on'))) return;
+    if (dlg.open || e.ctrlKey || e.metaKey || e.altKey || (lockEl && lockEl.classList.contains('on')) || siteGated()) return;
     const k = e.key, kl = k.toLowerCase();
     if (k === '?') { e.preventDefault(); return A.keys(); }
     if (KEYS_NAV[kl] && canView(KEYS_NAV[kl][0])) { e.preventDefault(); return A.tab(KEYS_NAV[kl][0]); }

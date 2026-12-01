@@ -10,6 +10,7 @@ const { chromium, devices } = require('playwright'); let f = 0; const ok = (n, c
   await p.goto(BASE + '/index.html'); await p.waitForTimeout(500);
   await p.evaluate(async () => { const sha = async x => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)))].map(b => b.toString(16).padStart(2, '0')).join('');
     const k = 'wifizone-v1', d = JSON.parse(localStorage.getItem(k) || '{}'); d.name = 'Site A'; d.noProfiles = false; d.users = [{ id: 'g1', name: 'Chef', role: 'gerant', salt: 'sg1', hash: await sha('sg1:1234'), ts: 1 }, { id: 'g2', name: 'Chef2', role: 'gerant', salt: 'sg2', hash: await sha('sg2:2222'), ts: 2 }, { id: 'v1', name: 'Vend', role: 'vendeur', salt: 'sv', hash: await sha('sv:3333'), ts: 3 }];
+    localStorage.setItem('wifizone-requiresync', '0'); // these sites are not synchronized: this test is about the manager, not about the gate
     localStorage.setItem(k, JSON.stringify(d)); location.reload(); }); await p.waitForTimeout(1000);
   await pin('1234'); await p.click('nav button[data-v=set]'); await p.waitForTimeout(500);
   ok('before any manager: Réglages offers « Créer le manager » and the sites list', /Créer le manager/.test(await txt('#view')) && /mes sites/i.test(await txt('#view')));
