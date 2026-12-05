@@ -32,6 +32,7 @@ td.num{text-align:right;white-space:nowrap}
 .kpi b{display:block;font-size:1.4rem;color:var(--accent)}
 .kpi span{font-size:.8rem;color:var(--muted)}
 .total{font-size:1.3rem;font-weight:700;color:var(--accent2)}
+.hide{display:none!important}
 .note{font-size:.82rem;color:var(--muted)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{border-radius:0;background:transparent;color:var(--ink);padding:6px 12px}
@@ -42,7 +43,7 @@ td.num{text-align:right;white-space:nowrap}
 <body>
 <main>
 <h1>☀️ Kit de dimensionnement solaire</h1>
-<p class="sub">Installation autonome (hors réseau) — panneaux, batterie, régulateur, onduleur et coût estimé en CDF / USD.</p>
+<p class="sub">Installation autonome (hors réseau) ou raccordée au réseau — panneaux, batterie, onduleur, économies et coût estimé en CDF / USD.</p>
 
 <section class="card">
   <h2>1. Vos appareils</h2>
@@ -61,15 +62,22 @@ td.num{text-align:right;white-space:nowrap}
 
 <section class="card">
   <h2>2. Paramètres du site et du système</h2>
+  <div class="seg noprint" id="mode" style="margin-bottom:12px"><button data-m="auto" class="on">Autonome (hors réseau)</button><button data-m="grid">Raccordé au réseau</button></div>
   <div class="grid">
     <div><label for="psh">Ensoleillement (heures de plein soleil/jour)</label><input id="psh" type="number" step="0.1" min="1" max="8" value="4.8"></div>
-    <div><label for="auto">Autonomie (jours sans soleil)</label><input id="auto" type="number" step="0.5" min="0.5" max="7" value="1.5"></div>
+    <div class="m-auto"><label for="auto">Autonomie (jours sans soleil)</label><input id="auto" type="number" step="0.5" min="0.5" max="7" value="1.5"></div>
     <div><label for="volt">Tension du système</label><select id="volt"><option>12</option><option selected>24</option><option>48</option></select></div>
     <div><label for="batt">Type de batterie</label><select id="batt"><option value="li">Lithium LiFePO4 (DoD 80 %)</option><option value="pb">Plomb AGM/Gel (DoD 50 %)</option></select></div>
     <div><label for="pw">Puissance d’un panneau (Wc)</label><input id="pw" type="number" min="50" step="5" value="400"></div>
-    <div><label for="simul">Simultanéité des charges CA (%)</label><input id="simul" type="number" min="20" max="100" value="70"></div>
+    <div class="m-auto"><label for="simul">Simultanéité des charges CA (%)</label><input id="simul" type="number" min="20" max="100" value="70"></div>
     <div><label for="loss">Pertes du système (%)</label><input id="loss" type="number" min="5" max="50" value="25"></div>
+    <div class="m-grid hide"><label for="cov">Part de la consommation à couvrir (%)</label><input id="cov" type="number" min="10" max="100" value="80"></div>
+    <div class="m-grid hide"><label for="day">Consommation en journée (%)</label><input id="day" type="number" min="10" max="100" value="60"></div>
+    <div class="m-grid hide"><label for="tar">Tarif du réseau ($/kWh)</label><input id="tar" type="number" step="0.01" min="0" value="0.10"></div>
+    <div class="m-grid hide"><label for="roof">Surface de toit disponible (m², 0 = illimitée)</label><input id="roof" type="number" min="0" value="0"></div>
+    <div class="m-grid hide"><label for="bkp">Batterie de secours en cas de coupure (kWh, 0 = aucune)</label><input id="bkp" type="number" step="0.5" min="0" value="0"></div>
   </div>
+  <p class="note m-grid hide">Sans batterie, seule l’énergie consommée en journée est valorisée : l’excédent n’est pas payé, sauf accord d’injection avec le fournisseur. Un onduleur raccordé s’arrête en cas de coupure du réseau ; pour garder du courant, ajoutez une batterie de secours (onduleur hybride).</p>
   <p class="note">Congo (RDC) : environ 4,5 à 5,5 h de plein soleil en moyenne selon la région et la saison. Prenez la valeur du mois le plus défavorable pour plus de sécurité.</p>
 </section>
 
@@ -87,8 +95,9 @@ td.num{text-align:right;white-space:nowrap}
     <div><label for="fx">Taux : 1 USD = … CDF</label><input id="fx" type="number" min="1" value="2800"></div>
     <div><label for="p_pv">Panneaux ($/Wc)</label><input id="p_pv" type="number" step="0.01" value="0.30"></div>
     <div><label for="p_bat">Batterie ($/kWh)</label><input id="p_bat" type="number" step="1" value="300"></div>
-    <div><label for="p_mppt">Régulateur MPPT ($/A)</label><input id="p_mppt" type="number" step="0.5" value="4"></div>
-    <div><label for="p_inv">Onduleur ($/W)</label><input id="p_inv" type="number" step="0.01" value="0.25"></div>
+    <div class="m-grid hide"><label for="p_ginv">Onduleur réseau ($/W)</label><input id="p_ginv" type="number" step="0.01" value="0.15"></div>
+    <div class="m-auto"><label for="p_mppt">Régulateur MPPT ($/A)</label><input id="p_mppt" type="number" step="0.5" value="4"></div>
+    <div><label for="p_inv">Onduleur autonome / hybride ($/W)</label><input id="p_inv" type="number" step="0.01" value="0.25"></div>
     <div><label for="p_misc">Câbles, protections, support, pose (%)</label><input id="p_misc" type="number" value="20"></div>
   </div>
   <div class="tablewrap"><table><tbody id="cost"></tbody></table></div>
@@ -108,11 +117,11 @@ const PRESETS=[
 ];
 const DEFAULT=[["Ampoule LED",5,10,5,"CA"],["Télévision LED",1,80,5,"CA"],["Réfrigérateur (moyenne lissée)",1,150,8,"CA"],["Ventilateur",2,50,8,"CA"],["Chargeur téléphone",3,10,3,"CA"],["Routeur Wi-Fi",1,12,24,"CA"]];
 const $=id=>document.getElementById(id);
-const IDS=["psh","auto","volt","batt","pw","simul","loss","fx","p_pv","p_bat","p_mppt","p_inv","p_misc"];
-let rows=[],cur="USD";
+const IDS=["tar","cov","day","roof","bkp","p_ginv","psh","auto","volt","batt","pw","simul","loss","fx","p_pv","p_bat","p_mppt","p_inv","p_misc"];
+let rows=[],cur="USD",mode="auto";
 const KEY="kit-solaire-v1";
-function save(){try{localStorage.setItem(KEY,JSON.stringify({rows,cur,v:Object.fromEntries(IDS.map(i=>[i,$(i).value]))}))}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(!s)return;rows=s.rows||rows;cur=s.cur||cur;for(const i of IDS)if(s.v&&s.v[i]!=null)$(i).value=s.v[i]}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({rows,cur,mode,v:Object.fromEntries(IDS.map(i=>[i,$(i).value]))}))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(!s)return;rows=s.rows||rows;cur=s.cur||cur;mode=s.mode||mode;for(const i of IDS)if(s.v&&s.v[i]!=null)$(i).value=s.v[i]}catch(e){}}
 const n=v=>{v=parseFloat(v);return isFinite(v)&&v>0?v:0};
 const fmt=(x,d=0)=>x.toLocaleString("fr-FR",{maximumFractionDigits:d,minimumFractionDigits:d});
 const money=usd=>cur==="USD"?"$ "+fmt(usd):fmt(usd*n($("fx").value))+" FC";
@@ -128,7 +137,8 @@ function renderRows(){
    <td class="num">${fmt(n(r[1])*n(r[2])*n(r[3]))}</td>
    <td><button class="x noprint" data-del="${i}" aria-label="Supprimer">×</button></td></tr>`).join("");
 }
-function calc(){
+function calc(){return mode==="grid"?calcGrid():calcAuto()}
+function calcAuto(){
   let eAC=0,eDC=0,pAC=0,pDC=0;
   for(const r of rows){const e=n(r[1])*n(r[2])*n(r[3]),p=n(r[1])*n(r[2]);if(r[4]=="CC"){eDC+=e;pDC+=p}else{eAC+=e;pAC+=p}}
   const eff=0.9,pr=1-n($("loss").value)/100||0.75,psh=n($("psh").value)||1,V=n($("volt").value);
@@ -144,26 +154,59 @@ function calc(){
   const inv=pAC?(std.find(s=>s>=invNeed)||Math.ceil(invNeed/1000)*1000):0;
   return {eAC,eDC,pAC,pDC,eSys,wp,panels,wpInst,battWh,battAh,mppt,inv,V,li,pw};
 }
+function calcGrid(){
+  let eAC=0,eDC=0;
+  for(const r of rows){const e=n(r[1])*n(r[2])*n(r[3]);if(r[4]=="CC")eDC+=e;else eAC+=e}
+  const eTot=eAC+eDC, pr=1-n($("loss").value)/100||0.75, psh=n($("psh").value)||1, V=n($("volt").value), pw=n($("pw").value)||400;
+  const cov=n($("cov").value)/100, m2=pw/1000*5; // ~5 m² par kWc
+  let panels=Math.ceil(eTot*cov/(psh*pr)/pw), capped=false;
+  const roof=n($("roof").value);
+  if(roof>0){const mx=Math.floor(roof/m2);if(mx<panels){panels=mx;capped=true}}
+  const wpInst=panels*pw, area=panels*m2;
+  const prodYear=wpInst*psh*pr*365/1000, loadYear=eTot*365/1000;
+  const li=$("batt").value=="li", bkp=n($("bkp").value), battWh=bkp*1000;
+  let self=Math.min(prodYear,loadYear*n($("day").value)/100);
+  if(bkp>0)self+=Math.min(bkp*0.8*365,prodYear-self,loadYear-self);
+  const need=wpInst/1.15, std=[1000,1500,2000,3000,5000,8000,10000,15000,20000];
+  const inv=wpInst?(std.find(x=>x>=need)||Math.ceil(need/1000)*1000):0;
+  return {grid:true,eAC,eDC,eSys:eTot,panels,pw,wpInst,area,capped,prodYear,loadYear,self,cover:loadYear?self/loadYear:0,
+    savings:self*n($("tar").value),battWh,battAh:battWh/V,mppt:0,inv,V,li};
+}
 function render(){
   renderRows();update();
 }
 function update(){
   const c=calc();
-  $("kpis").innerHTML=[
+  document.querySelectorAll(".m-auto").forEach(e=>e.classList.toggle("hide",!!c.grid));
+  document.querySelectorAll(".m-grid").forEach(e=>e.classList.toggle("hide",!c.grid));
+  document.querySelectorAll("#mode button").forEach(b=>b.classList.toggle("on",b.dataset.m==mode));
+  const K=c.grid?[
+   [fmt(c.eAC+c.eDC)+" Wh","Consommation journalière"],
+   [c.panels+" × "+c.pw+" Wc","Panneaux ("+fmt(c.wpInst)+" Wc"+(c.capped?", limité par le toit":"")+")"],
+   [fmt(c.area)+" m²","Surface de toit nécessaire"],
+   [fmt(c.prodYear)+" kWh/an","Production annuelle estimée"],
+   [fmt(c.cover*100)+" %","Consommation couverte par le solaire"],
+   [c.inv?fmt(c.inv)+" W":"—","Onduleur raccordé réseau"],
+   [c.battWh?fmt(c.battWh/1000,1)+" kWh":"Aucune","Batterie de secours"],
+   ["$ "+fmt(c.savings)+"/an","Économie sur la facture"]
+  ]:[
    [fmt(c.eAC+c.eDC)+" Wh","Consommation journalière"],
    [fmt(c.eSys)+" Wh","Énergie à produire (avec pertes onduleur)"],
    [c.panels+" × "+c.pw+" Wc","Panneaux ("+fmt(c.wpInst)+" Wc installés)"],
    [fmt(c.battWh/1000,1)+" kWh","Batterie ("+fmt(c.battAh)+" Ah en "+c.V+" V)"],
    [c.mppt+" A","Régulateur MPPT ("+c.V+" V)"],
    [c.inv?fmt(c.inv)+" W":"—","Onduleur pur sinus"]
-  ].map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join("");
+  ];
+  $("kpis").innerHTML=K.map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join("");
   const pv=c.wpInst*n($("p_pv").value), bat=c.battWh/1000*n($("p_bat").value)*(c.li?1:0.5),
-        mp=c.mppt*n($("p_mppt").value), iv=c.inv*n($("p_inv").value),
+        mp=c.mppt*n($("p_mppt").value), iv=c.inv*n($(c.grid&&!c.battWh?"p_ginv":"p_inv").value),
         sub=pv+bat+mp+iv, misc=sub*n($("p_misc").value)/100, tot=sub+misc;
-  const L=[["Panneaux solaires",pv],["Batterie",bat],["Régulateur MPPT",mp],["Onduleur",iv],["Câbles, protections, support, pose",misc]];
+  const L=[["Panneaux solaires",pv],["Batterie",bat],["Régulateur MPPT",mp],["Onduleur",iv],["Câbles, protections, support, pose",misc]].filter(l=>!c.grid||l[1]>0);
   $("cost").innerHTML=L.map(l=>`<tr><td>${l[0]}</td><td class="num">${money(l[1])}</td></tr>`).join("")+
     `<tr><td><b>Total estimé</b></td><td class="num total">${money(tot)}</td></tr>`+
-    `<tr><td class="note">Équivalent</td><td class="num note">${cur==="USD"?fmt(tot*n($("fx").value))+" FC":"$ "+fmt(tot)}</td></tr>`;
+    `<tr><td class="note">Équivalent</td><td class="num note">${cur==="USD"?fmt(tot*n($("fx").value))+" FC":"$ "+fmt(tot)}</td></tr>`+
+    (c.grid?`<tr><td>Économie annuelle estimée</td><td class="num">${money(c.savings)}</td></tr>`+
+    `<tr><td>Retour sur investissement</td><td class="num total">${c.savings>0?fmt(tot/c.savings,1)+" ans":"—"}</td></tr>`:"");
   document.querySelectorAll("#cur button").forEach(b=>b.classList.toggle("on",b.dataset.c==cur));
   save();
 }
@@ -176,6 +219,7 @@ PRESETS.forEach((p,i)=>{const o=document.createElement("option");o.value=i;o.tex
 $("preset").onchange=e=>{if(e.target.value==="")return;const p=PRESETS[e.target.value];rows.push([p[0],1,p[1],p[2],p[3]]);e.target.value="";render()};
 IDS.forEach(i=>$(i).addEventListener("input",update));
 document.querySelectorAll("#cur button").forEach(b=>b.onclick=()=>{cur=b.dataset.c;update()});
+document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{mode=b.dataset.m;update()});
 $("reset").onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload()};
 rows=DEFAULT.map(r=>r.slice());load();render();
 </script>
