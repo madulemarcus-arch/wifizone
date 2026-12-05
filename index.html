@@ -259,7 +259,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   const SITES_KEY = 'wifizone-sites';
   const sitesReg = () => { try { const r = JSON.parse(localStorage.getItem(SITES_KEY)); if (r && Array.isArray(r.list) && r.list.some(x => x.id === r.active)) return r; } catch (e) {} return { active: '', list: [{ id: '', name: '' }] }; };
   const SITE = sitesReg().active, SFX = SITE ? '-' + SITE : '';
-  const $ = id => document.getElementById(id), KEY = 'wifizone-v1' + SFX, VERSION = 'v58'; // VERSION must match CACHE in sw.js
+  const $ = id => document.getElementById(id), KEY = 'wifizone-v1' + SFX, VERSION = 'v59'; // VERSION must match CACHE in sw.js
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pad = n => String(n).padStart(2, '0');
   const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -764,7 +764,8 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
     <h2>Application</h2><div class="card"><div class="row"><div class="g"><b>Version ${VERSION}</b><small>Si une nouveauté n'apparaît pas, forcez la mise à jour : l'application recharge sa dernière version (vos données ne sont pas touchées).</small></div></div>
       <button class="btn full" data-a="update">🔄 Mettre à jour l'application</button>
       <button class="btn sec full" data-a="install">📲 Installer l'application sur ce téléphone</button>
-      <a class="btn sec full" href="privacy.html" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">🔒 Politique de confidentialité</a></div>
+      <a class="btn sec full" href="privacy.html" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">🔒 Politique de confidentialité</a>
+      <a class="btn sec full" href="kit-solaire/index.html" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">☀️ Kit de dimensionnement solaire</a></div>
     <p class="mut" style="text-align:center">WiFi Zone Manager · ${VERSION}</p>` });
 
   const NAV = [['home', '🏠', 'Accueil'], ['sell', '🎫', 'Vendre'], ['tix', '🎟️', 'Tickets'], ['exp', '💸', 'Dépenses'], ['loan', '🤝', 'Emprunts'], ['day', '🌙', 'Clôture'], ['rep', '📊', 'Rapport'], ['set', '⚙️', 'Réglages']];

@@ -25,6 +25,7 @@ jobs:
           cp index.html privacy.html manifest.webmanifest sw.js logo.svg *.png _site/
           cp -r sync _site/sync
           cp -r fonts _site/fonts
+          cp -r kit-solaire _site/kit-solaire
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
