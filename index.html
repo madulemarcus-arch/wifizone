@@ -259,7 +259,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   const SITES_KEY = 'wifizone-sites';
   const sitesReg = () => { try { const r = JSON.parse(localStorage.getItem(SITES_KEY)); if (r && Array.isArray(r.list) && r.list.some(x => x.id === r.active)) return r; } catch (e) {} return { active: '', list: [{ id: '', name: '' }] }; };
   const SITE = sitesReg().active, SFX = SITE ? '-' + SITE : '';
-  const $ = id => document.getElementById(id), KEY = 'wifizone-v1' + SFX, VERSION = 'v60'; // VERSION must match CACHE in sw.js
+  const $ = id => document.getElementById(id), KEY = 'wifizone-v1' + SFX, VERSION = 'v61'; // VERSION must match CACHE in sw.js
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pad = n => String(n).padStart(2, '0');
   const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
