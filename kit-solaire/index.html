@@ -37,7 +37,13 @@ td.num{text-align:right;white-space:nowrap}
 .tabs button{background:var(--card);color:var(--ink);border:1px solid var(--line);white-space:nowrap}
 .tabs button.on{background:var(--accent);color:#1a1200;border-color:var(--accent)}
 .tab{display:none}.tab.on{display:block}
-.kpi.ok b{color:var(--accent2)}.warn{color:#dc2626;font-size:.85rem}
+.kpi.ok b{color:var(--accent2)}
+.pack{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+.str{display:flex;align-items:center;gap:2px;overflow-x:auto;font-size:.8rem;color:var(--muted)}
+.bt{border:2px solid var(--accent);border-radius:4px;padding:2px 6px;color:var(--ink);white-space:nowrap}
+.doc table{min-width:0}.doc .r{text-align:right;white-space:nowrap}.doc h2{margin:0}
+.doc .tot td{border-bottom:0;padding-top:3px;padding-bottom:3px}
+@media print{body.pd main>*{display:none!important}body.pd main>#t-devis{display:block!important}body.pd .tab:not(#t-devis){display:none!important}}.warn{color:#dc2626;font-size:.85rem}
 .note{font-size:.82rem;color:var(--muted)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{border-radius:0;background:transparent;color:var(--ink);padding:6px 12px}
@@ -48,8 +54,8 @@ td.num{text-align:right;white-space:nowrap}
 <body>
 <main>
 <h1>☀️ Kit CispolStore</h1>
-<p class="sub">Boîte à outils du technicien : solaire, câblage, électricité, batteries, caméras et réseau.</p>
-<nav class="tabs noprint" id="tabs"><button data-t="solaire">☀️ Solaire</button><button data-t="cable">🔌 Câble &amp; protection</button><button data-t="ohm">⚡ Ohm &amp; puissance</button><button data-t="batt">🔋 Batterie</button><button data-t="cam">📹 Caméras</button><button data-t="net">🌐 Réseau</button></nav>
+<p class="sub">Boîte à outils du technicien : solaire, câblage, électricité, batteries, caméras, réseau, couplage et devis.</p>
+<nav class="tabs noprint" id="tabs"><button data-t="solaire">☀️ Solaire</button><button data-t="cable">🔌 Câble &amp; protection</button><button data-t="ohm">⚡ Ohm &amp; puissance</button><button data-t="batt">🔋 Batterie</button><button data-t="cam">📹 Caméras</button><button data-t="net">🌐 Réseau</button><button data-t="pack">🔋 Couplage</button><button data-t="devis">🧾 Devis</button></nav>
 <div class="tab" id="t-solaire">
 
 <section class="card">
@@ -180,6 +186,60 @@ td.num{text-align:right;white-space:nowrap}
    <div><label for="t_speed">Débit de la liaison (Mbit/s)</label><input id="t_speed" type="number" step="any" min="0.1" value="100"></div>
   </div><div class="kpis" id="t_out" style="margin-top:12px"></div>
   <p class="note">On compte 80 % du débit théorique comme débit utile.</p></section>
+</div>
+
+<div class="tab" id="t-pack">
+ <section class="card"><h2>Couplage des batteries</h2>
+  <div class="grid">
+   <div><label for="p_sys">Tension du système (V)</label><select id="p_sys"><option>12</option><option selected>24</option><option>48</option></select></div>
+   <div><label for="p_vu">Tension d’une batterie (V)</label><select id="p_vu"><option value="3.2">3,2 (cellule LiFePO4)</option><option value="6">6</option><option value="12" selected>12</option></select></div>
+   <div><label for="p_cu">Capacité d’une batterie (Ah)</label><input id="p_cu" type="number" min="1" value="100"></div>
+   <div><label for="p_ct">Capacité totale voulue (Ah)</label><input id="p_ct" type="number" min="1" value="200"></div>
+   <div><label for="p_kind">Technologie</label><select id="p_kind"><option value="pb">Plomb AGM / Gel</option><option value="li">Lithium</option></select></div>
+  </div>
+  <div class="kpis" id="p_out" style="margin-top:12px"></div>
+  <div class="pack" id="p_draw"></div>
+  <p class="warn" id="p_warn"></p>
+  <p class="note">Mettez les batteries en série pour monter la tension, puis les branches en parallèle pour monter la capacité. Utilisez des batteries identiques (même âge, même marque) et des câbles de même longueur pour chaque branche.</p></section>
+ <section class="card"><h2>Couplage des panneaux sur le régulateur MPPT</h2>
+  <div class="grid">
+   <div><label for="v_n">Nombre de panneaux</label><input id="v_n" type="number" min="1" value="4"></div>
+   <div><label for="v_voc">Voc d’un panneau (V)</label><input id="v_voc" type="number" step="0.1" value="48.5"></div>
+   <div><label for="v_vmp">Vmp d’un panneau (V)</label><input id="v_vmp" type="number" step="0.1" value="40.8"></div>
+   <div><label for="v_imp">Imp d’un panneau (A)</label><input id="v_imp" type="number" step="0.1" value="9.8"></div>
+   <div><label for="v_isc">Isc d’un panneau (A)</label><input id="v_isc" type="number" step="0.1" value="10.4"></div>
+   <div><label for="v_vmax">Tension max. du régulateur (V)</label><input id="v_vmax" type="number" value="150"></div>
+   <div><label for="v_vmin">Tension min. de fonctionnement MPPT (V)</label><input id="v_vmin" type="number" value="35"></div>
+   <div><label for="v_imax">Courant de court-circuit PV max. (A)</label><input id="v_imax" type="number" value="35"></div>
+   <div><label for="v_k">Coefficient de tension à froid</label><input id="v_k" type="number" step="0.01" value="1.1"></div>
+  </div>
+  <div class="kpis" id="v_out" style="margin-top:12px"></div>
+  <p class="warn" id="v_warn"></p>
+  <p class="note">Valeurs par défaut : panneau 400 Wc courant. Relevez Voc, Vmp, Imp et Isc sur l’étiquette du panneau, et les limites sur la fiche du régulateur.</p></section>
+</div>
+
+<div class="tab" id="t-devis">
+ <section class="card noprint"><h2>Devis</h2>
+  <div class="grid">
+   <div><label for="d_client">Client</label><input id="d_client" placeholder="Nom du client"></div>
+   <div><label for="d_tel">Téléphone</label><input id="d_tel" type="tel" placeholder="+243…"></div>
+   <div><label for="d_lieu">Lieu du chantier</label><input id="d_lieu"></div>
+   <div><label for="d_date">Date</label><input id="d_date" type="date"></div>
+  </div>
+  <div class="tablewrap" style="margin-top:12px"><table>
+   <thead><tr><th>Désignation</th><th>Qté</th><th>Prix unitaire (USD)</th><th class="num">Montant</th><th></th></tr></thead>
+   <tbody id="d_rows"></tbody></table></div>
+  <div class="row"><button id="d_add">+ Ajouter une ligne</button><button class="ghost" id="d_imp">☀️ Importer le calcul solaire</button><button class="ghost" id="d_new">Nouveau devis</button></div>
+  <div class="grid" style="margin-top:12px">
+   <div><label for="d_rem">Remise (%)</label><input id="d_rem" type="number" min="0" max="100" value="0"></div>
+   <div><label for="d_tva">TVA (%)</label><input id="d_tva" type="number" min="0" max="100" value="0"></div>
+   <div><label for="d_acc">Acompte demandé (%)</label><input id="d_acc" type="number" min="0" max="100" value="50"></div>
+   <div><label for="d_notes">Conditions</label><input id="d_notes" value="Devis valable 15 jours."></div>
+  </div>
+  <div class="row"><span class="note">Affichage :</span><div class="seg" id="d_cur"><button data-c="USD">USD</button><button data-c="CDF">CDF</button></div><span class="note">Taux : 1 USD = <span id="d_fx"></span> FC (modifiable dans l’onglet Solaire)</span></div>
+ </section>
+ <section class="card doc" id="d_doc"></section>
+ <div class="row noprint"><button id="d_print">🖨️ Imprimer / PDF</button><button class="ghost" id="d_wa">💬 Envoyer par WhatsApp</button></div>
 </div>
 </main>
 
@@ -386,6 +446,124 @@ Object.values(FN).forEach(f=>f());
 let t=(location.hash||"").slice(1);if(!t){try{t=localStorage.getItem("kit-solaire-tab")||""}catch(e){}}
 show(t||"solaire");
 addEventListener("hashchange",()=>show(location.hash.slice(1)));
+})();
+</script>
+
+<script>
+(function(){
+const kp=r=>r.map(x=>`<div class="kpi${x[2]?" ok":""}"><b>${x[0]}</b><span>${x[1]}</span></div>`).join("");
+const pos=id=>{const v=parseFloat($(id).value);return isFinite(v)&&v>0?v:0};
+
+// ---- Couplage batteries
+function pack(){
+  const Vs=pos("p_sys"),vu=parseFloat($("p_vu").value),cu=pos("p_cu"),ct=pos("p_ct"),kind=$("p_kind").value,w=[];
+  if(!Vs||!cu||!ct){$("p_out").innerHTML="";$("p_draw").innerHTML="";$("p_warn").textContent="";return}
+  let ns;
+  if(vu===3.2)ns={12:4,24:8,48:16}[Vs];
+  else{ns=Math.round(Vs/vu);if(Math.abs(ns*vu-Vs)>0.01)w.push("La tension du système n’est pas un multiple de la tension d’une batterie.")}
+  ns=Math.max(1,ns);
+  const np=Math.max(1,Math.ceil(ct/cu)),Vn=ns*vu,C=np*cu;
+  $("p_out").innerHTML=kp([[ns+" en série","Par branche ("+fmt(Vn,1)+" V)",true],[np+" en parallèle","Nombre de branches",true],[ns*np+" batteries","Total à acheter"],[fmt(C)+" Ah","Capacité obtenue"],[fmt(Vn*C/1000,2)+" kWh","Énergie nominale"]]);
+  if(ns<=8&&np<=6)$("p_draw").innerHTML=Array.from({length:np},()=>`<div class="str">+ `+Array.from({length:ns},()=>`<span class="bt">${fmt(vu,1)} V · ${fmt(cu)} Ah</span>`).join('<span>—</span>')+` −</div>`).join("");
+  else $("p_draw").innerHTML="";
+  if(kind==="pb"&&np>3)w.push("Plus de 3 branches en parallèle avec du plomb : l’équilibrage est difficile. Préférez des batteries de plus grande capacité.");
+  if(kind==="li"&&np>4)w.push("Plus de 4 branches en parallèle : vérifiez que le BMS et le fabricant l’autorisent.");
+  $("p_warn").textContent=w.join(" ");
+}
+
+// ---- Couplage panneaux
+function pv(){
+  const N=Math.round(pos("v_n")),voc=pos("v_voc"),vmp=pos("v_vmp"),imp=pos("v_imp"),isc=pos("v_isc"),vmax=pos("v_vmax"),vmin=pos("v_vmin"),imax=pos("v_imax"),k=pos("v_k")||1.1;
+  if(!N||!voc||!vmp||!imp||!isc||!vmax){$("v_out").innerHTML="";$("v_warn").textContent="";return}
+  const nmax=Math.floor(vmax/(voc*k)),nmin=Math.max(1,Math.ceil(vmin/vmp));
+  const cfg=N0=>{for(let s=Math.min(nmax,N0);s>=nmin;s--)if(N0%s===0&&(N0/s)*isc<=(imax||1e9))return [s,N0/s];return null};
+  const c=cfg(N);
+  if(!c){
+    let alt=null;for(let d=1;d<=6&&!alt;d++)for(const x of [N-d,N+d])if(x>0&&!alt&&cfg(x))alt=x;
+    $("v_out").innerHTML=kp([["Aucune","Configuration possible avec ce régulateur"]]);
+    $("v_warn").textContent="Série possible : "+nmin+" à "+nmax+" panneaux."+(alt?" Essayez "+alt+" panneaux.":" Choisissez un régulateur de tension ou de courant plus élevé.");return;
+  }
+  const [s,p]=c;
+  $("v_out").innerHTML=kp([[s+" en série × "+p+" en parallèle","Configuration conseillée",true],[fmt(s*voc*k,0)+" V","Tension à vide à froid (max "+fmt(vmax)+" V)"],[fmt(s*vmp,0)+" V","Tension de fonctionnement"],[fmt(p*isc,1)+" A","Courant de court-circuit total"],[fmt(N*vmp*imp)+" W","Puissance crête estimée"]]);
+  $("v_warn").textContent=p>2?"Plus de 2 branches en parallèle : prévoyez un fusible par branche.":"";
+}
+
+["t-pack"].forEach(id=>$(id).addEventListener("input",()=>{pack();pv()}));
+pack();pv();
+
+// ---- Devis
+const DK="kit-devis-v1";
+const today=()=>new Date().toISOString().slice(0,10);
+const fresh=()=>({no:"DV-"+today().replace(/-/g,"")+"-"+String(Math.floor(Math.random()*900)+100),date:today(),client:"",tel:"",lieu:"",notes:"Devis valable 15 jours.",rem:0,tva:0,acc:50,rows:[["",1,0]]});
+let D=fresh();
+try{const s=JSON.parse(localStorage.getItem(DK));if(s&&Array.isArray(s.rows))D=Object.assign(fresh(),s)}catch(e){}
+const F=["client","tel","lieu","date","notes","rem","tva","acc"];
+const dm=u=>cur==="USD"?"$ "+fmt(u,u%1?2:0):fmt(u*(parseFloat($("fx").value)||0))+" FC";
+const nm=v=>{v=parseFloat(v);return isFinite(v)&&v>0?v:0};
+function totals(){
+  const sub=D.rows.reduce((a,r)=>a+nm(r[1])*nm(r[2]),0),rem=sub*nm(D.rem)/100,base=sub-rem,tva=base*nm(D.tva)/100,tot=base+tva,acc=tot*nm(D.acc)/100;
+  return {sub,rem,tva,tot,acc,solde:tot-acc};
+}
+function save(){try{localStorage.setItem(DK,JSON.stringify(D))}catch(e){}}
+function fields(){F.forEach(k=>{$("d_"+k).value=D[k]})}
+function rowsHtml(){
+  $("d_rows").innerHTML=D.rows.map((r,i)=>`<tr>
+   <td><input data-i="${i}" data-k="0" value="${esc(r[0])}" aria-label="Désignation"></td>
+   <td style="width:70px"><input data-i="${i}" data-k="1" type="number" min="0" step="any" value="${r[1]}" aria-label="Quantité"></td>
+   <td style="width:130px"><input data-i="${i}" data-k="2" type="number" min="0" step="any" value="${r[2]}" aria-label="Prix unitaire"></td>
+   <td class="num">${dm(nm(r[1])*nm(r[2]))}</td>
+   <td><button class="x" data-del="${i}" aria-label="Supprimer">×</button></td></tr>`).join("");
+}
+function doc(){
+  const t=totals(),rows=D.rows.filter(r=>r[0].trim()||nm(r[2]));
+  const other=cur==="USD"?fmt(t.tot*(parseFloat($("fx").value)||0))+" FC":"$ "+fmt(t.tot,t.tot%1?2:0);
+  $("d_fx").textContent=fmt(parseFloat($("fx").value)||0);
+  document.querySelectorAll("#d_cur button").forEach(b=>b.classList.toggle("on",b.dataset.c===cur));
+  const d=D.date?new Date(D.date+"T00:00").toLocaleDateString("fr-FR"):"";
+  $("d_doc").innerHTML=`<div class="row" style="justify-content:space-between;margin:0 0 12px"><div><h2>CispolStore</h2><div class="note">Devis n° ${esc(D.no)}</div></div><div class="note" style="text-align:right">${esc(d)}</div></div>
+   ${D.client||D.tel||D.lieu?`<p style="margin:0 0 12px"><b>${esc(D.client)}</b>${D.tel?" · "+esc(D.tel):""}${D.lieu?"<br>"+esc(D.lieu):""}</p>`:""}
+   <div class="tablewrap"><table><thead><tr><th>Désignation</th><th class="r">Qté</th><th class="r">Prix unitaire</th><th class="r">Montant</th></tr></thead><tbody>
+   ${rows.length?rows.map(r=>`<tr><td>${esc(r[0])}</td><td class="r">${fmt(nm(r[1]),nm(r[1])%1?2:0)}</td><td class="r">${dm(nm(r[2]))}</td><td class="r">${dm(nm(r[1])*nm(r[2]))}</td></tr>`).join(""):'<tr><td colspan="4" class="note">Aucune ligne.</td></tr>'}
+   </tbody></table></div>
+   <table style="margin-top:8px;margin-left:auto;max-width:340px"><tbody>
+   <tr class="tot"><td>Sous-total</td><td class="r">${dm(t.sub)}</td></tr>
+   ${t.rem?`<tr class="tot"><td>Remise (${fmt(nm(D.rem),1)} %)</td><td class="r">− ${dm(t.rem)}</td></tr>`:""}
+   ${t.tva?`<tr class="tot"><td>TVA (${fmt(nm(D.tva),1)} %)</td><td class="r">${dm(t.tva)}</td></tr>`:""}
+   <tr class="tot"><td><b>Total</b></td><td class="r total">${dm(t.tot)}</td></tr>
+   <tr class="tot"><td class="note">Équivalent</td><td class="r note">${other}</td></tr>
+   ${nm(D.acc)?`<tr class="tot"><td>Acompte (${fmt(nm(D.acc),0)} %)</td><td class="r">${dm(t.acc)}</td></tr><tr class="tot"><td>Solde à la fin</td><td class="r">${dm(t.solde)}</td></tr>`:""}
+   </tbody></table>
+   ${D.notes?`<p class="note" style="margin-top:12px">${esc(D.notes)}</p>`:""}`;
+  save();
+}
+function renderAll(){fields();rowsHtml();doc()}
+$("d_rows").addEventListener("input",e=>{const t=e.target,i=t.dataset.i;if(i==null)return;D.rows[i][t.dataset.k]=t.dataset.k==="0"?t.value:parseFloat(t.value)||0;t.closest("tr").querySelector(".num").textContent=dm(nm(D.rows[i][1])*nm(D.rows[i][2]));doc()});
+$("d_rows").addEventListener("click",e=>{const x=e.target.dataset.del;if(x!=null){D.rows.splice(x,1);if(!D.rows.length)D.rows.push(["",1,0]);rowsHtml();doc()}});
+F.forEach(k=>$("d_"+k).addEventListener("input",e=>{D[k]=e.target.value;doc()}));
+$("d_add").onclick=()=>{D.rows.push(["",1,0]);rowsHtml();doc()};
+$("d_new").onclick=()=>{if(D.rows.some(r=>r[0]||nm(r[2]))&&!confirm("Effacer ce devis et en commencer un nouveau ?"))return;D=fresh();renderAll()};
+$("d_imp").onclick=()=>{
+  const c=calc(),r2=x=>Math.round(x*100)/100,L=[];
+  L.push(["Panneau solaire "+c.pw+" Wc",c.panels,r2(c.pw*nm($("p_pv").value))]);
+  if(c.battWh>0)L.push(["Batterie "+(c.li?"lithium ":"plomb ")+fmt(c.battWh/1000,1)+" kWh ("+c.V+" V)",1,r2(c.battWh/1000*nm($("p_bat").value)*(c.li?1:0.5))]);
+  if(c.mppt>0)L.push(["Régulateur MPPT "+c.mppt+" A",1,r2(c.mppt*nm($("p_mppt").value))]);
+  if(c.inv>0)L.push([(c.grid?"Onduleur réseau ":"Onduleur pur sinus ")+fmt(c.inv)+" W",1,r2(c.inv*nm($(c.grid&&!c.battWh?"p_ginv":"p_inv").value))]);
+  const sub=L.reduce((a,l)=>a+l[1]*l[2],0);
+  L.push(["Câbles, protections, supports et pose",1,r2(sub*nm($("p_misc").value)/100)]);
+  const empty=D.rows.length===1&&!D.rows[0][0]&&!nm(D.rows[0][2]);
+  D.rows=(empty?[]:D.rows).concat(L);renderAll();
+};
+$("d_cur").querySelectorAll("button").forEach(b=>b.onclick=()=>{cur=b.dataset.c;update();doc();rowsHtml()});
+$("d_print").onclick=()=>{document.body.classList.add("pd");const off=()=>{document.body.classList.remove("pd");removeEventListener("afterprint",off)};addEventListener("afterprint",off);window.print();setTimeout(off,1500)};
+$("d_wa").onclick=()=>{
+  const t=totals(),rows=D.rows.filter(r=>r[0].trim()||nm(r[2]));
+  const txt=`*Devis CispolStore* n° ${D.no}\n`+(D.client?`Client : ${D.client}\n`:"")+rows.map(r=>`- ${r[0]} × ${nm(r[1])} = ${dm(nm(r[1])*nm(r[2]))}`).join("\n")+`\n*Total : ${dm(t.tot)}*`+(nm(D.acc)?`\nAcompte ${fmt(nm(D.acc),0)} % : ${dm(t.acc)}`:"")+(D.notes?`\n${D.notes}`:"");
+  window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank","noopener");
+};
+// la devise et le taux se règlent aussi dans l'onglet Solaire : on rafraîchit le devis quand ils changent
+$("fx").addEventListener("input",()=>{rowsHtml();doc()});
+document.querySelectorAll("#cur button").forEach(b=>b.addEventListener("click",()=>{rowsHtml();doc()}));
+renderAll();
 })();
 </script>
 </body>
