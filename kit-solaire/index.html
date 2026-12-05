@@ -33,6 +33,11 @@ td.num{text-align:right;white-space:nowrap}
 .kpi span{font-size:.8rem;color:var(--muted)}
 .total{font-size:1.3rem;font-weight:700;color:var(--accent2)}
 .hide{display:none!important}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 16px;padding-bottom:4px}
+.tabs button{background:var(--card);color:var(--ink);border:1px solid var(--line);white-space:nowrap}
+.tabs button.on{background:var(--accent);color:#1a1200;border-color:var(--accent)}
+.tab{display:none}.tab.on{display:block}
+.kpi.ok b{color:var(--accent2)}.warn{color:#dc2626;font-size:.85rem}
 .note{font-size:.82rem;color:var(--muted)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{border-radius:0;background:transparent;color:var(--ink);padding:6px 12px}
@@ -43,7 +48,9 @@ td.num{text-align:right;white-space:nowrap}
 <body>
 <main>
 <h1>☀️ Kit CispolStore</h1>
-<p class="sub">Dimensionnement solaire — installation autonome (hors réseau) ou raccordée au réseau — panneaux, batterie, onduleur, économies et coût estimé en CDF / USD.</p>
+<p class="sub">Boîte à outils du technicien : solaire, câblage, électricité, batteries, caméras et réseau.</p>
+<nav class="tabs noprint" id="tabs"><button data-t="solaire">☀️ Solaire</button><button data-t="cable">🔌 Câble &amp; protection</button><button data-t="ohm">⚡ Ohm &amp; puissance</button><button data-t="batt">🔋 Batterie</button><button data-t="cam">📹 Caméras</button><button data-t="net">🌐 Réseau</button></nav>
+<div class="tab" id="t-solaire">
 
 <section class="card">
   <h2>1. Vos appareils</h2>
@@ -106,6 +113,74 @@ td.num{text-align:right;white-space:nowrap}
 </section>
 
 <p class="note">Résultat indicatif pour un avant-projet. Faites valider le dimensionnement final (courants, sections de câbles, protections) par un installateur qualifié.</p>
+</div>
+
+<div class="tab" id="t-cable">
+ <section class="card"><h2>Section de câble et protection</h2>
+  <div class="grid">
+   <div><label for="c_sys">Type de circuit</label><select id="c_sys"><option value="dc">Courant continu (CC)</option><option value="mono">Monophasé 230 V</option><option value="tri">Triphasé 400 V</option></select></div>
+   <div><label for="c_v">Tension (V)</label><input id="c_v" type="number" min="1" value="24"></div>
+   <div><label for="c_p">Puissance (W)</label><input id="c_p" type="number" min="1" value="1500"></div>
+   <div><label for="c_cos">cos φ (courant alternatif)</label><input id="c_cos" type="number" step="0.05" min="0.3" max="1" value="0.9"></div>
+   <div><label for="c_l">Longueur aller simple (m)</label><input id="c_l" type="number" min="1" value="20"></div>
+   <div><label for="c_mat">Conducteur</label><select id="c_mat"><option value="cu">Cuivre</option><option value="al">Aluminium</option></select></div>
+   <div><label for="c_drop">Chute de tension maximale (%)</label><input id="c_drop" type="number" step="0.5" min="0.5" value="3"></div>
+  </div></section>
+ <section class="card"><h2>Résultat</h2><div class="kpis" id="c_out"></div><p class="note" id="c_note"></p></section>
+</div>
+
+<div class="tab" id="t-ohm">
+ <section class="card"><h2>Loi d’Ohm et puissance</h2>
+  <p class="note">Renseignez deux valeurs au choix, les deux autres sont calculées.</p>
+  <div class="grid">
+   <div><label for="o_v">Tension (V)</label><input id="o_v" type="number" step="any" placeholder="—" value="12"></div>
+   <div><label for="o_i">Courant (A)</label><input id="o_i" type="number" step="any" placeholder="—" value="5"></div>
+   <div><label for="o_r">Résistance (Ω)</label><input id="o_r" type="number" step="any" placeholder="—"></div>
+   <div><label for="o_p">Puissance (W)</label><input id="o_p" type="number" step="any" placeholder="—"></div>
+  </div></section>
+ <section class="card"><h2>Résultat</h2><div class="kpis" id="o_out"></div></section>
+</div>
+
+<div class="tab" id="t-batt">
+ <section class="card"><h2>Autonomie et recharge d’une batterie</h2>
+  <div class="grid">
+   <div><label for="b_ah">Capacité (Ah)</label><input id="b_ah" type="number" min="1" value="200"></div>
+   <div><label for="b_v">Tension (V)</label><input id="b_v" type="number" min="1" value="12"></div>
+   <div><label for="b_dod">Décharge utilisable (%)</label><input id="b_dod" type="number" min="10" max="100" value="80"></div>
+   <div><label for="b_p">Consommation (W)</label><input id="b_p" type="number" min="1" value="300"></div>
+   <div><label for="b_i">Courant du chargeur (A)</label><input id="b_i" type="number" min="1" value="20"></div>
+  </div>
+  <p class="note">Lithium : environ 80 % utilisable. Plomb AGM/Gel : environ 50 %.</p></section>
+ <section class="card"><h2>Résultat</h2><div class="kpis" id="b_out"></div><p class="warn" id="b_warn"></p></section>
+</div>
+
+<div class="tab" id="t-cam">
+ <section class="card"><h2>Stockage de vidéosurveillance</h2>
+  <div class="grid">
+   <div><label for="k_n">Nombre de caméras</label><input id="k_n" type="number" min="1" value="8"></div>
+   <div><label for="k_res">Résolution (débit typique)</label><select id="k_res"><option value="1">2 MP — 1 Mbit/s</option><option value="2">4 MP — 2 Mbit/s</option><option value="4" selected>5 MP — 4 Mbit/s</option><option value="6">8 MP — 6 Mbit/s</option></select></div>
+   <div><label for="k_br">Débit par caméra (Mbit/s)</label><input id="k_br" type="number" step="0.5" min="0.1" value="4"></div>
+   <div><label for="k_h">Heures d’enregistrement par jour</label><input id="k_h" type="number" min="1" max="24" value="24"></div>
+   <div><label for="k_d">Jours de conservation</label><input id="k_d" type="number" min="1" value="30"></div>
+   <div><label for="k_mot">Part de temps enregistrée (%)</label><input id="k_mot" type="number" min="5" max="100" value="100"></div>
+  </div>
+  <p class="note">Enregistrement sur détection de mouvement : 30 % environ. Une marge de 10 % est ajoutée. Le débit réel dépend de la marque, du codec (H.265 ou H.264) et de la scène.</p></section>
+ <section class="card"><h2>Résultat</h2><div class="kpis" id="k_out"></div></section>
+</div>
+
+<div class="tab" id="t-net">
+ <section class="card"><h2>Sous-réseau IPv4</h2>
+  <div class="grid">
+   <div><label for="n_ip">Adresse IP</label><input id="n_ip" value="192.168.1.10"></div>
+   <div><label for="n_pre">Préfixe (/…)</label><input id="n_pre" type="number" min="0" max="32" value="24"></div>
+  </div><div class="kpis" id="n_out" style="margin-top:12px"></div></section>
+ <section class="card"><h2>Temps de transfert</h2>
+  <div class="grid">
+   <div><label for="t_size">Volume (Go)</label><input id="t_size" type="number" step="any" min="0" value="50"></div>
+   <div><label for="t_speed">Débit de la liaison (Mbit/s)</label><input id="t_speed" type="number" step="any" min="0.1" value="100"></div>
+  </div><div class="kpis" id="t_out" style="margin-top:12px"></div>
+  <p class="note">On compte 80 % du débit théorique comme débit utile.</p></section>
+</div>
 </main>
 
 <script>
@@ -222,6 +297,96 @@ document.querySelectorAll("#cur button").forEach(b=>b.onclick=()=>{cur=b.dataset
 document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{mode=b.dataset.m;update()});
 $("reset").onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload()};
 rows=DEFAULT.map(r=>r.slice());load();render();
+</script>
+
+<script>
+(function(){
+const kp=(rows)=>rows.map(r=>`<div class="kpi${r[2]?" ok":""}"><b>${r[0]}</b><span>${r[1]}</span></div>`).join("");
+const num=id=>parseFloat($(id).value);
+const pos=id=>{const v=num(id);return isFinite(v)&&v>0?v:0};
+const dur=h=>{if(!isFinite(h))return"—";const m=Math.round(h*60);if(m<60)return m+" min";if(m<2880)return Math.floor(m/60)+" h "+String(m%60).padStart(2,"0");const d=h/24;return fmt(d,1)+" jours"};
+
+// ---- Câble et protection
+const STD=[6,10,16,20,25,32,40,50,63,80,100,125,160,200,250];
+const SEC=[[1.5,16],[2.5,21],[4,27],[6,34],[10,46],[16,62],[25,80],[35,99],[50,119],[70,151],[95,182],[120,210],[150,240]];
+function cable(){
+  const sys=$("c_sys").value,V=pos("c_v"),P=pos("c_p"),L=pos("c_l"),dp=pos("c_drop");
+  const cos=sys==="dc"?1:(pos("c_cos")||0.9),al=$("c_mat").value==="al",rho=al?0.036:0.0225;
+  if(!V||!P||!L||!dp){$("c_out").innerHTML="";$("c_note").textContent="Renseignez tous les champs.";return}
+  const I=sys==="tri"?P/(Math.sqrt(3)*V*cos):P/(V*cos), dvMax=V*dp/100;
+  const k=sys==="tri"?Math.sqrt(3)*cos:2;
+  const S=k*rho*L*I/dvMax, cal=STD.find(x=>x>=I);
+  const f=al?0.78:1, row=cal?SEC.find(r=>r[0]>=S&&r[1]*f>=cal):null;
+  let out=[[fmt(I,1)+" A","Courant de service"],[fmt(S,1)+" mm²","Section minimale (chute de tension)"]];
+  if(row){const dv=k*rho*L*I/row[0];out.push([fmt(row[0],row[0]%1?1:0)+" mm²","Section retenue (standard)",true],[fmt(dv,2)+" V ("+fmt(dv/V*100,1)+" %)","Chute de tension réelle"]);}
+  else out.push(["> 150 mm²","Étude spécifique nécessaire"]);
+  out.push([cal?cal+" A":"—","Disjoncteur ou fusible",true]);
+  $("c_out").innerHTML=kp(out);
+  $("c_note").textContent="Valeurs indicatives (cuivre ou aluminium, câble isolé PVC en conduit, 30 °C). En courant continu, utilisez une protection prévue pour le CC. Vérifiez le courant de court-circuit et la norme locale.";
+}
+$("c_sys").addEventListener("change",()=>{const v=$("c_sys").value;if(v==="mono")$("c_v").value=230;else if(v==="tri")$("c_v").value=400;else if(+$("c_v").value>60)$("c_v").value=24;cable()});
+
+// ---- Loi d'Ohm
+function ohm(){
+  const g=id=>{const t=$(id).value.trim();const v=parseFloat(t);return t!==""&&isFinite(v)&&v>0?v:null};
+  let v=g("o_v"),i=g("o_i"),r=g("o_r"),p=g("o_p"),known=[v,i,r,p].map(x=>x!==null),c=known.filter(Boolean).length;
+  if(c<2){$("o_out").innerHTML=kp([["—","Renseignez au moins deux valeurs"]]);return}
+  let V=v,I=i,R=r,P=p;
+  if(v&&i){R=v/i;P=v*i}else if(v&&r){I=v/r;P=v*v/r}else if(v&&p){I=p/v;R=v*v/p}
+  else if(i&&r){V=i*r;P=i*i*r}else if(i&&p){V=p/i;R=p/(i*i)}else if(r&&p){V=Math.sqrt(p*r);I=Math.sqrt(p/r)}
+  $("o_out").innerHTML=kp([[fmt(V,2)+" V","Tension",v===null],[fmt(I,2)+" A","Courant",i===null],[fmt(R,2)+" Ω","Résistance",r===null],[fmt(P,2)+" W","Puissance",p===null]]);
+}
+
+// ---- Batterie
+function batt(){
+  const Ah=pos("b_ah"),V=pos("b_v"),dod=pos("b_dod")/100,P=pos("b_p"),Ic=pos("b_i");
+  if(!Ah||!V||!dod||!P){$("b_out").innerHTML="";return}
+  const eN=Ah*V,eU=eN*dod,h=eU*0.95/P,Id=P/V;
+  const out=[[fmt(eN)+" Wh","Énergie nominale"],[fmt(eU)+" Wh","Énergie utilisable"],[dur(h),"Autonomie à "+fmt(P)+" W",true],[fmt(Id,1)+" A","Courant de décharge"]];
+  if(Ic)out.push([dur(Ah*dod/(Ic*0.85)),"Recharge de la partie utilisée",true]);
+  $("b_out").innerHTML=kp(out);
+  const w=[];if(Id>Ah*0.5)w.push("Décharge supérieure à C/2 : trop forte pour la plupart des batteries.");if(Ic>Ah*0.3)w.push("Courant de charge supérieur à C/3 : vérifiez la limite du fabricant.");
+  $("b_warn").textContent=w.join(" ");
+}
+
+// ---- Caméras
+function cam(){
+  const n=pos("k_n"),br=pos("k_br"),h=pos("k_h"),d=pos("k_d"),m=pos("k_mot")/100;
+  if(!n||!br||!h||!d||!m){$("k_out").innerHTML="";return}
+  const gbDay=n*br/8*3600*h*m/1000, tb=gbDay*d/1e3*1.1, disks=[1,2,4,6,8,10,12,14,16,18,20,24], dk=disks.find(x=>x>=tb);
+  $("k_out").innerHTML=kp([[fmt(n*br,1)+" Mbit/s","Débit total vers l’enregistreur"],[fmt(gbDay)+" Go","Stockage par jour"],[fmt(tb,1)+" To","Stockage nécessaire (+10 %)",true],[dk?"1 × "+dk+" To":Math.ceil(tb/24)+" × 24 To","Disque dur conseillé",true]]);
+}
+$("k_res").addEventListener("change",()=>{$("k_br").value=$("k_res").value;cam()});
+
+// ---- Réseau
+const ip4=a=>[a>>>24,(a>>>16)&255,(a>>>8)&255,a&255].join(".");
+function net(){
+  const m=$("n_ip").value.trim().match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/),pre=parseInt($("n_pre").value,10);
+  if(!m||m.slice(1).some(x=>+x>255)||!(pre>=0&&pre<=32)){$("n_out").innerHTML=kp([["—","Adresse ou préfixe invalide"]])}
+  else{
+    const ip=((+m[1]<<24)|(+m[2]<<16)|(+m[3]<<8)|+m[4])>>>0,mask=pre===0?0:(0xFFFFFFFF<<(32-pre))>>>0,net=(ip&mask)>>>0,bc=(net|(~mask>>>0))>>>0;
+    const hosts=pre>=31?(pre===31?2:1):Math.pow(2,32-pre)-2;
+    $("n_out").innerHTML=kp([[ip4(mask),"Masque"],[ip4(net),"Adresse réseau"],[pre>=31?ip4(net):ip4(net+1),"Première adresse"],[pre>=31?ip4(bc):ip4(bc-1),"Dernière adresse"],[ip4(bc),"Diffusion (broadcast)"],[fmt(hosts),"Appareils possibles",true]]);
+  }
+  const g=pos("t_size"),sp=pos("t_speed");
+  $("t_out").innerHTML=g&&sp?kp([[dur(g*8000/(sp*0.8)/3600),"Durée estimée",true]]):"";
+}
+
+const FN={cable,ohm,batt,cam,net};
+Object.entries({cable:"t-cable",ohm:"t-ohm",batt:"t-batt",cam:"t-cam",net:"t-net"}).forEach(([k,id])=>$(id).addEventListener("input",FN[k]));
+function show(t){
+  if(!$("t-"+t))t="solaire";
+  document.querySelectorAll(".tab").forEach(e=>e.classList.toggle("on",e.id==="t-"+t));
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+  try{localStorage.setItem("kit-solaire-tab",t)}catch(e){}
+  try{history.replaceState(null,"","#"+t)}catch(e){}
+}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>show(b.dataset.t));
+Object.values(FN).forEach(f=>f());
+let t=(location.hash||"").slice(1);if(!t){try{t=localStorage.getItem("kit-solaire-tab")||""}catch(e){}}
+show(t||"solaire");
+addEventListener("hashchange",()=>show(location.hash.slice(1)));
+})();
 </script>
 </body>
 </html>
