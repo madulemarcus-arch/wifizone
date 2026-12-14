@@ -9,12 +9,12 @@ const { chromium, devices } = require('playwright'); let f = 0; const ok = (n, c
   await p.click('nav button[data-v=tix]'); await p.waitForTimeout(400);
   await p.selectOption('#t_f', 'J'); await p.fill('#t_n', '300');
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), p.click('[data-a=genlot]')]);
-  const names = [...require('fs').readFileSync(await dl.path(), 'utf8').matchAll(/name=(\S+)/g)].map(m => m[1]);
+  const names = [...require('fs').readFileSync(await dl.path(), 'utf8').matchAll(/add name=(\S+)/g)].map(m => m[1]);
   ok('300 codes in the .rsc', names.length === 300, names.length);
-  ok('every code: letter J + 5 characters from the readable alphabet', names.every(c => /^J[ACDEFGHJKLMNPQRTUVWXY2-9]{5}$/.test(c)), names.find(c => !/^J[ACDEFGHJKLMNPQRTUVWXY2-9]{5}$/.test(c)));
-  ok('none of B I O S Z 0 1 after the letter', names.every(c => !/[BIOSZ01]/.test(c.slice(1))));
+  ok('every code: letter J + 5 characters from the readable alphabet', names.every(c => /^J[ACDFKMPRTXY34679]{5}$/.test(c)), names.find(c => !/^J[ACDFKMPRTXY34679]{5}$/.test(c)));
+  ok('none of 0 O 1 I L 8 B E G N W U V H 5 S 2 Z after the letter', names.every(c => !/[0O1IL8BEGNWUVH5S2Z]/.test(c.slice(1))));
   ok('all codes are different', new Set(names).size === 300);
-  ok('a wide spread of characters is used (not stuck on a few)', new Set(names.map(c => c.slice(1)).join('')).size >= 25);
+  ok('a wide spread of characters is used (not stuck on a few)', new Set(names.map(c => c.slice(1)).join('')).size >= 16);
   // a new forfait cannot take a confusing letter; a free readable letter is accepted
   await p.click('nav button[data-v=set]'); await p.waitForTimeout(400);
   await p.click('[data-a=newf]'); await p.waitForTimeout(300);
