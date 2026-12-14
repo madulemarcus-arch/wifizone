@@ -18,8 +18,8 @@ const { chromium, devices } = require('playwright'); let f = 0; const ok = (n, c
   await p.goto(BASE + '/index.html?go=tix'); await p.waitForTimeout(800);
   await p.selectOption('#t_f', saved.id); await p.fill('#t_n', '2');
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }), p.click('[data-a=genlot]')]);
-  const txt = require('fs').readFileSync(await dl.path(), 'utf8'), lines = txt.split('\n').filter(l => l.startsWith('/ip hotspot user add'));
-  ok('.rsc has 2 lines with profile=jour1 limit-uptime=1d', lines.length === 2 && lines.every(l => / profile=jour1 limit-uptime=1d server=/.test(l)), lines[0]);
+  const txt = require('fs').readFileSync(await dl.path(), 'utf8'), lines = txt.split('\n').filter(l => l.startsWith(':do {/ip hotspot user add'));
+  ok('.rsc has 2 lines with profile=jour1 limit-uptime=1d', lines.length === 2 && lines.every(l => / profile=jour1 limit-uptime=1d\} on-error=/.test(l)), lines[0]);
   // a forfait with no limit: no limit-uptime
   await p.goto(BASE + '/index.html?go=set'); await p.waitForTimeout(800);
   await p.click('[data-a=editf]'); await p.waitForTimeout(300); await p.fill('#f_limite', ''); await p.click('dialog button[type=submit], dialog .btn:not(.sec):not(.del)'); await p.waitForTimeout(400);

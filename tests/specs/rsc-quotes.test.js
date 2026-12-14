@@ -15,8 +15,8 @@ const { chromium, devices } = require('playwright'); let f = 0; const ok = (n, c
   await p.goto(BASE + '/index.html?go=tix'); await p.waitForTimeout(800);
   await p.selectOption('#t_f', fid); await p.fill('#t_n', '2');
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }), p.click('[data-a=genlot]')]);
-  const lines = require('fs').readFileSync(await dl.path(), 'utf8').split('\n').filter(l => l.startsWith('/ip hotspot user add'));
-  ok('the profile is quoted: profile="30 jours" limit-uptime=30d', lines.length === 2 && lines.every(l => / profile="30 jours" limit-uptime=30d server=hotspot-cispol$/.test(l)), lines[0]);
-  ok('file name without space or accent', /^tickets-Mois-ete-[A-Za-z0-9._-]+\.rsc$/.test(dl.suggestedFilename()), dl.suggestedFilename());
+  const lines = require('fs').readFileSync(await dl.path(), 'utf8').split('\n').filter(l => l.startsWith(':do {/ip hotspot user add'));
+  ok('the profile is quoted: profile="30 jours" limit-uptime=30d', lines.length === 2 && lines.every(l => / profile="30 jours" limit-uptime=30d\} on-error=\{:put "deja present: [A-Z0-9]+"\}$/.test(l)), lines[0]);
+  ok('file name without space or accent', /^lot-[A-Z]-\d{8}-01\.rsc$/.test(dl.suggestedFilename()), dl.suggestedFilename());
   ok('no page errors', errs.length === 0, errs.join('|')); await b.close(); process.exit(f ? 1 : 0);
 })();

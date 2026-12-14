@@ -119,20 +119,21 @@ code{background:var(--bg);padding:1px 6px;border-radius:6px;font-size:.9em}
 /* ---------- Printed tickets: A4, 3 x 10 = 30 tickets per page, cut lines, QR code ---------- */
 @page tickets{size:A4;margin:8mm}
 @media print{body.imprime>*:not(#planche){display:none!important}body.imprime{background:#fff;color:#000;padding:0}
-body.imprime #planche{page:tickets;display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;grid-auto-rows:25mm;color:#1b2733;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body.imprime #planche{page:tickets;display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;grid-auto-rows:37mm;color:#1b2733;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .tk{position:relative;overflow:hidden;break-inside:avoid;display:flex;flex-direction:column;text-align:left;border:.3mm solid #dfe3e8;border-radius:2.5mm;background:#f7f8fa;outline:.3mm dashed #9aa5b0;outline-offset:.9mm;font-family:Inter,Arial,sans-serif}
 .tk-top{display:flex;align-items:center;gap:1.4mm;padding:.5mm 2.2mm;background:var(--c,#0a1f44);color:#fff}
-.tk-brand{flex:1;font-weight:800;font-size:9pt;line-height:1.25;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk-brand{flex:1;font-weight:800;font-size:7.4pt;line-height:1.25;letter-spacing:0;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tk-price{background:#fff;color:var(--c,#0a1f44);font-weight:800;font-size:7pt;padding:.2mm 1.6mm;border-radius:10mm;white-space:nowrap}
 .tk-main{flex:1;min-height:0;display:flex;align-items:center;justify-content:space-between;gap:1.4mm;padding:.5mm 2.2mm 0}
 .tk-left{flex:1;min-width:0}
 .tk-lbl{font-size:6.4pt;font-weight:700;color:#4b5663;line-height:1.1}
-.tk-code{font:800 15pt ui-monospace,Menlo,Consolas,monospace;letter-spacing:.03em;color:var(--c,#d85833);margin:.2mm 0 .4mm;line-height:1.05;white-space:nowrap}
-.tk-plan{font-size:7.6pt;color:#2b3641;line-height:1.1;white-space:nowrap}.tk-plan b{font-weight:800}
+.tk-code{font:700 20pt 'Courier New',Courier,monospace;letter-spacing:.02em;color:var(--c,#d85833);margin:.2mm 0 .6mm;line-height:1.05;white-space:nowrap}
+.tk-plan{font-size:7pt;color:#2b3641;line-height:1.1;white-space:nowrap}.tk-plan b{font-weight:800}
 .tk-qrw{flex:none;display:flex;flex-direction:column;align-items:center}
-.tk-qr{width:14mm;height:14mm}
+.tk-qr{width:17mm;height:17mm}
 .tk-cap{font-size:4.8pt;color:#6b7683;line-height:1;margin-top:.2mm;white-space:nowrap}
 .tk-help{padding:.2mm 2.2mm .7mm;font-size:5.6pt;line-height:1.1;color:#6b7683;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk-foot{padding:0 2.2mm;font-size:5.6pt;line-height:1.25;color:#4b5663;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tk-foot:last-child{padding-bottom:.9mm}
 .tk-test{font-size:6.4pt;font-weight:800;letter-spacing:.1em;color:#d85833}}
 
 /* ---------- Report by seller ---------- */
@@ -259,7 +260,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   const SITES_KEY = 'wifizone-sites';
   const sitesReg = () => { try { const r = JSON.parse(localStorage.getItem(SITES_KEY)); if (r && Array.isArray(r.list) && r.list.some(x => x.id === r.active)) return r; } catch (e) {} return { active: '', list: [{ id: '', name: '' }] }; };
   const SITE = sitesReg().active, SFX = SITE ? '-' + SITE : '';
-  const $ = id => document.getElementById(id), KEY = 'wifizone-v1' + SFX, VERSION = 'v61'; // VERSION must match CACHE in sw.js
+  const $ = id => document.getElementById(id), KEY = 'wifizone-v1' + SFX, VERSION = 'v62'; // VERSION must match CACHE in sw.js
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pad = n => String(n).padStart(2, '0');
   const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -272,7 +273,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   const MODES = ['Cash', 'M-Pesa', 'Airtel Money', 'Orange Money', 'Banque'], CATS = ['Abonnement Starlink', 'Électricité / carburant', 'Salaire', 'Matériel / réparation', 'Papier / impression', 'Autre'];
   const blank = () => ({ v: 1, name: 'WiFi Zone', rate: 2400, lastBackup: '', pin: null, lockMin: 2, forfaits: [
     { id: 'V', nom: 'Visiteur', duree: '6 heures', prix: 500 }, { id: 'J', nom: 'Jour', duree: '24 heures', prix: 1000 },
-    { id: 'S', nom: 'Semaine', duree: '7 jours', prix: 7000 }, { id: 'M', nom: 'Mois', duree: '30 jours', prix: 30000 }], sales: [], expenses: [], loans: [], closings: [], tickets: [], lots: [], users: [], noProfiles: false, server: 'hotspot-cispol', seuil: 10, ssid: 'WiFi Zone', loginHost: 'wifi.cispolstore' });
+    { id: 'S', nom: 'Semaine', duree: '7 jours', prix: 7000 }, { id: 'M', nom: 'Mois', duree: '30 jours', prix: 30000 }], sales: [], expenses: [], loans: [], closings: [], tickets: [], lots: [], users: [], noProfiles: false, server: 'hotspot-cispol', seuil: 10, ssid: 'WiFi Zone', loginHost: 'wifi.cispol', wa: '+243 896 008 038 · +243 972 949 977' });
   let db; try { db = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { db = blank(); }
   // forfaits: stable order for sync, plus the ticket-code letter and the MikroTik profile (defaults follow the CISPOLstore router)
   const PROFILS = { V: 'Visiteur-6H', J: 'Jour-24H', S: 'Semaine-7J', M: 'Mois-30J' };
@@ -362,37 +363,94 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
       <button class="btn sec full" data-a="tab" data-v="sales" style="margin-top:0">📋 Voir chaque vente (heure, code)</button>` };
   };
   // ---------- Tickets: stock of hotspot codes per forfait ----------
-  // Code = forfait letter + 5 characters. Nothing that can be mistaken for something else when read or typed: no 0/O, 1/I, 2/Z, 5/S, 8/B.
-  // Comment stays empty on purpose (the router script writes the expiry there).
-  const ALPHA = 'ACDEFGHJKLMNPQRTUVWXY23456789';
-  // a lot only counts as sellable stock once it has been imported into the router (older lots without the flag count as imported)
+  // Code = forfait letter + 5 characters drawn ONLY from CODE_ALPHA: nothing that can be mistaken for something else when read or typed
+  // (no 0 O 1 I L 8 B E G N W U V H 5 S 2 Z). Comment stays empty on purpose (the router script writes the expiry there).
+  const ALPHA = 'ACDFKMPRTXY34679';
+  // a lot only counts as sellable stock once it has been checked in the router (older lots without the flag count as imported)
   const lotImported = id => { const l = db.lots.find(x => x.id === id); return !l || l.imported !== false; };
+  // a lot the manager no longer wants sold (old look-alike characters): never given out, never counted as stock
+  const lotNoSell = id => { const l = db.lots.find(x => x.id === id); return !!(l && l.noSell); };
+  // lots made before the safe alphabet (no `ver`) may hold look-alike characters
+  const lotLegacy = l => !l.ver;
   // two separate stocks: tickets the app hands out ('app') and tickets printed on paper ('paper'); the app never gives out a paper code
   const lotDest = id => { const l = db.lots.find(x => x.id === id); return l && l.dest === 'paper' ? 'paper' : 'app'; };
-  const stockOf = fid => db.tickets.filter(t => t.fid === fid && t.status === 'stock' && lotImported(t.lot) && lotDest(t.lot) === 'app');
-  const paperOf = fid => db.tickets.filter(t => t.fid === fid && t.status === 'stock' && lotImported(t.lot) && lotDest(t.lot) === 'paper');
-  const pendingLots = () => db.lots.filter(l => l.imported === false);
+  const stockOf = fid => db.tickets.filter(t => t.fid === fid && t.status === 'stock' && lotImported(t.lot) && !lotNoSell(t.lot) && lotDest(t.lot) === 'app');
+  const paperOf = fid => db.tickets.filter(t => t.fid === fid && t.status === 'stock' && lotImported(t.lot) && !lotNoSell(t.lot) && lotDest(t.lot) === 'paper');
+  const pendingLots = () => db.lots.filter(l => l.imported === false && !l.noSell);
   const pendingOf = fid => db.tickets.filter(t => t.fid === fid && t.status === 'stock' && !lotImported(t.lot)).length;
   const hasLots = fid => db.lots.some(l => l.fid === fid && l.dest !== 'paper');
   const hasPaper = fid => db.lots.some(l => l.fid === fid && l.dest === 'paper');
-  // rejection sampling: every character of the alphabet is equally likely (256 is not a multiple of its length)
-  const newCode = prefix => { let out = ''; const lim = 256 - 256 % ALPHA.length; while (out.length < 5) for (const x of crypto.getRandomValues(new Uint8Array(8))) if (x < lim && out.length < 5) out += ALPHA[x % ALPHA.length]; return prefix + out; };
+  // index of codes already known: has() = this exact code exists, near() = a code that differs by at most ONE character exists
+  // (every code is stored once per position with that position masked, so a one-character difference is a single lookup)
+  const codeIndex = list => { const keys = new Set(), all = new Set(), mask = (c, i) => i + ':' + c.slice(0, i) + '?' + c.slice(i + 1);
+    const idx = { add: c => { c = String(c).toUpperCase(); if (all.has(c)) return; all.add(c); for (let i = 0; i < c.length; i++) keys.add(mask(c, i)); }, has: c => all.has(String(c).toUpperCase()),
+      near: c => { c = String(c).toUpperCase(); if (all.has(c)) return true; for (let i = 0; i < c.length; i++) if (keys.has(mask(c, i))) return true; return false; } };
+    (list || []).forEach(idx.add); return idx; };
+  // n new codes for one forfait letter: cryptographic random, never equal to or one character away from any known code or from each other
+  const makeCodes = (prefix, n, known) => {
+    const ix = codeIndex(known), out = [], lim = 256 - 256 % ALPHA.length; let guard = 0;
+    while (out.length < n) {
+      if (++guard > 500000) throw new Error('Plus assez de codes libres pour cette lettre : utilisez une autre lettre de forfait');
+      let tail = ''; while (tail.length < 5) for (const x of crypto.getRandomValues(new Uint8Array(8))) if (x < lim && tail.length < 5) tail += ALPHA[x % ALPHA.length];
+      const c = String(prefix).toUpperCase() + tail; if (ix.near(c)) continue; ix.add(c); out.push(c);
+    }
+    return out;
+  };
+  const knownCodes = () => [...db.tickets.map(t => t.code), ...db.sales.flatMap(x => [...(x.codes || []), ...String(x.ref || '').split(' ')])].map(c => String(c || '').trim().toUpperCase()).filter(Boolean);
+  const pad2 = n => String(n).padStart(2, '0');
+  // lot id: forfait letter, day, number of the day (J-20261214-01)
+  const newLotId = f => { const d = new Date(), pre = (f.letter || 'X') + '-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-'; let n = db.lots.filter(l => l.id.startsWith(pre)).length + 1; while (db.lots.some(l => l.id === pre + pad2(n))) n++; return pre + pad2(n); };
   const genLot = (f, n, dest) => {
-    const taken = new Set([...db.tickets.map(t => t.code), ...db.sales.flatMap(x => String(x.ref || '').split(' '))]), codes = [];
-    while (codes.length < n) { const c = newCode(f.letter || 'X'); if (!taken.has(c)) { taken.add(c); codes.push(c); } }
-    const lot = { id: 'L' + Date.now().toString(36), ts: Date.now(), fid: f.id, n, codes };
-    const t0 = Date.now(); db.lots.push({ id: lot.id, ts: lot.ts, fid: f.id, n, imported: false, dest: dest === 'paper' ? 'paper' : 'app' });
-    codes.forEach((code, i) => db.tickets.push({ id: code, code, ts: t0 + i, fid: f.id, lot: lot.id, status: 'stock' }));
-    save(); return lot;
+    const codes = makeCodes(f.letter || 'X', n, knownCodes()), id = newLotId(f), t0 = Date.now();
+    db.lots.push({ id, ts: t0, fid: f.id, n, imported: false, dest: dest === 'paper' ? 'paper' : 'app', ver: 2 });
+    codes.forEach((code, i) => db.tickets.push({ id: code, code, ts: t0 + i, fid: f.id, lot: id, status: 'stock' }));
+    save(); return { id, ts: t0, fid: f.id, n, codes };
   };
   const lotCodes = lotId => db.tickets.filter(t => t.lot === lotId).sort((a, b) => a.ts - b.ts);
+  // status of a lot, in order: généré → importé (vérifié) → imprimé → vendu (old lots: shown as such, never "verified")
+  const lotStatus = l => { const tk = lotCodes(l.id), sold = tk.length && tk.every(t => t.status === 'sold');
+    if (l.noSell) return { k: 'old', txt: 'ancien lot – ne plus vendre' };
+    if (lotLegacy(l)) return { k: 'legacy', txt: 'ancien lot (importé)' };
+    if (l.imported === false) return { k: 'gen', txt: 'généré' };
+    if (sold) return { k: 'sold', txt: 'vendu' };
+    if (l.dest === 'paper' && l.printedAt) return { k: 'printed', txt: 'imprimé' };
+    return { k: 'ver', txt: 'importé (vérifié)' }; };
+  // printing only from « importé (vérifié) » (an old lot already in the router stays printable unless it is marked « ne plus vendre »)
+  const printBlock = l => l.noSell ? 'Ce lot est marqué « ancien lot – ne plus vendre ».' : l.imported === false ? 'Lot pas encore vérifié : importez le fichier .rsc dans le routeur, importez le fichier de vérification, puis collez son résultat (bouton « Vérifier »).' : '';
   // RouterOS duration for limit-uptime (1d, 12h, 1d12h…): empty when the forfait has none or the text is not a duration
   const upt = v => { v = String(v || '').trim().toLowerCase().replace(/\s+/g, '').replace(/(\d+)(?:jours?|j)/g, '$1d').replace(/(\d+)(?:heures?|h)/g, '$1h').replace(/(\d+)semaines?/g, '$1w').replace(/(\d+)mois/g, (m, n) => n * 30 + 'd').replace(/(\d+)(?:minutes?|min)/g, '$1m').replace(/(\d+)secondes?/g, '$1s'); return /^(\d+[wdhms])+$/.test(v) ? v : ''; };
   // RouterOS reads a space as the end of a value: a name with a space ("30 jours") must be quoted, and " \ $ ? escaped inside the quotes
-  const rq = v => { v = String(v == null ? '' : v); return /^[A-Za-z0-9_.:\/-]+$/.test(v) ? v : '"' + v.replace(/[\\"$?]/g, '\\  const rscOf = (f, lot) =>') + '"'; };
-  // file names: no space, no accent (they travel to Windows, WhatsApp and the router)
-  const safeFile = (...p) => p.map(x => String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '')).filter(Boolean).join('-');
-  const rscOf = (f, lot) => ['# Lot ' + lot.id + ' - ' + f.nom + ' - ' + lotCodes(lot.id).length + ' tickets', ...lotCodes(lot.id).map(t => `/ip hotspot user add name=${t.code} password=${t.code} profile=${rq(f.profil)}${upt(f.limite) ? ' limit-uptime=' + upt(f.limite) : ''} server=${rq(db.server)}`)].join('\n') + '\n';
+  const rq = v => { v = String(v == null ? '' : v); return /^[A-Za-z0-9_.:\/-]+$/.test(v) ? v : '"' + v.replace(/[\\"$?]/g, '\\$&') + '"'; };
+  // files for the router are pure ASCII: accents are stripped, anything else becomes "?"
+  const ascii = v => String(v == null ? '' : v).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7e\n]/g, '?');
+  // file names: no space, no accent, no parenthesis (they travel to Windows, WhatsApp and the router)
+  const safeFile = (...p) => p.map(x => String(x == null ? '' : x).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '')).filter(Boolean).join('-');
+  // the check: counts the codes of the lot that exist in the router and prints the missing ones; its last line is what the app reads back
+  const verifOf = lot => { const c = lotCodes(lot.id).map(t => t.code); return [':local codes {' + c.map(x => '"' + x + '"').join(';') + '}', ':local ok 0',
+    ':foreach c in=$codes do={:if ([:len [/ip hotspot user find where name=$c]]>0) do={:set ok ($ok+1)} else={:put ("MANQUANT: ".$c)}}', ':put ("Lot ' + lot.id + ' : ".$ok."/".[:len $codes]." presents")'].join('\n') + '\n'; };
+  // one line per ticket (the code is both the name and the password), no comment; the last lines count the lot's tickets present in the router
+  const rscOf = (f, lot) => ascii(['# Lot ' + lot.id + ' - ' + f.nom + ' - ' + lotCodes(lot.id).length + ' tickets', ...lotCodes(lot.id).map(t => `:do {/ip hotspot user add name=${t.code} password=${t.code} profile=${rq(f.profil)}${upt(f.limite) ? ' limit-uptime=' + upt(f.limite) : ''}} on-error={:put "deja present: ${t.code}"}`)].join('\n') + '\n' + verifOf(lot));
+  const rscName = lot => safeFile('lot', lot.id) + '.rsc', verifName = lot => safeFile('verif', 'lot', lot.id) + '.rsc';
+  // reads what the router printed after the check: the lot is verified only when every code is there (N/N) and N is the real size of the lot
+  const parseVerif = (txt, lot) => { const m = /Lot\s+(\S+)\s*:\s*(\d+)\s*\/\s*(\d+)\s+pr[ée]sents?/i.exec(String(txt || '')), miss = [...String(txt || '').matchAll(/MANQUANT:\s*(\S+)/gi)].map(x => x[1]);
+    if (!m) return { ok: false, msg: 'Résultat non reconnu : collez les lignes affichées par le routeur, avec « Lot … : N/M presents ».' };
+    if (m[1] !== lot.id) return { ok: false, msg: `Ce résultat est celui du lot ${m[1]}, pas du lot ${lot.id}.` };
+    const n = +m[2], t = +m[3], real = lotCodes(lot.id).length;
+    if (t !== real) return { ok: false, msg: `Le résultat compte ${t} tickets, le lot en a ${real} : utilisez le fichier de vérification de ce lot.` };
+    if (n !== t || miss.length) return { ok: false, msg: `Seulement ${n}/${t} codes présents dans le routeur${miss.length ? ' (manquants : ' + miss.slice(0, 8).join(', ') + (miss.length > 8 ? '…' : '') + ')' : ''} : réimportez le fichier .rsc puis recommencez la vérification.` };
+    return { ok: true, n, t }; };
+  // « Retrouver un code »: the exact ticket, else the codes a customer may have meant (one character different, look-alike characters, one more or one less)
+  const CANON = { E: 'E', G: 'E', N: 'N', W: 'N', U: 'U', V: 'U', H: 'U', '4': 'U', '8': '8', B: '8', '0': '0', O: '0', '1': '1', I: '1', '5': '5', S: '5', '2': '2', Z: '2' };
+  const normCode = v => String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const canon = v => [...v].map(c => CANON[c] || c).join('');
+  const oneApart = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && ++d > 1) return false; return d === 1; };
+  const oneInsert = (s, l) => { if (l.length !== s.length + 1) return false; let i = 0; while (i < s.length && s[i] === l[i]) i++; return s.slice(i) === l.slice(i + 1); };
+  const findCode = (q, list) => { q = normCode(q); const out = { q, exact: null, close: [] }; if (!q) return out;
+    for (const t of list) { const c = normCode(t.code); if (c === q) { out.exact = t; continue; }
+      let why = ''; if (c.length === q.length && canon(c) === canon(q)) why = 'caractères qui se ressemblent (' + [...c].map((x, i) => x !== q[i] ? q[i] + ' ↔ ' + x : '').filter(Boolean).join(', ') + ')'; else if (oneApart(c, q)) why = 'un seul caractère différent'; else if (oneInsert(q, c)) why = 'il manque un caractère au code tapé'; else if (oneInsert(c, q)) why = 'un caractère en trop dans le code tapé';
+      if (why) out.close.push({ t, why }); }
+    return out; };
+  window.WZTK = { ALPHA, codeIndex, makeCodes, findCode, rq, ascii }; // read-only helpers, used by the tests
   // ---------- QR code ----------
   // Minimal QR encoder (byte mode, error correction L, versions 1-6, enough for a login link): returns a boolean matrix.
   function qrMatrix(text) {
@@ -465,50 +523,79 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   }
 
   // ---------- Printed tickets (A4, 30 per page, QR code opens the router login page with the code filled in) ----------
-  // The router stores codes as printed by the .rsc file; the QR carries the code in lowercase and the login page lowercases whatever is typed.
-  const loginHost = () => String(db.loginHost ?? 'wifi.cispolstore').trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-  const loginUrl = code => `http://${loginHost()}/login?username=${encodeURIComponent(String(code).toLowerCase())}`;
+  // The router stores codes exactly as the .rsc file writes them (capitals); the code is both the user name and the password, so the QR carries it twice.
+  const loginHost = () => String(db.loginHost ?? 'wifi.cispol').trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  const loginUrl = code => { const c = encodeURIComponent(String(code).toUpperCase()); return `http://${loginHost()}/login?username=${c}&password=${c}`; };
   // one colour per forfait on the printed ticket, like the Congolese franc notes: 500 sky blue, 1000 green, 5000 orange, 10000 violet (fixed hex, paper is always white)
   const TKCOL = ['#2b8fd6', '#1f8a3b', '#d9600b', '#7b2cbf'], tkcol = f => TKCOL[f.id in FBYID ? FBYID[f.id] : Math.max(0, db.forfaits.indexOf(f)) % 4];
   // same look as the reference ticket: coloured header with the Wi-Fi name, « Code d'accès », big code in the forfait colour, duration, QR with its caption, one-line help
-  const ticketHtml = (code, f, test) => `<div class="tk" style="--c:${tkcol(f)}"><div class="tk-top"><span class="tk-brand">${esc(db.ssid || db.name)}</span><span class="tk-price">${esc(f.nom)} · ${fmt(f.prix)}</span></div>
-    <div class="tk-main"><div class="tk-left"><div class="tk-lbl">Code d'accès :${test ? ' <span class="tk-test">ESSAI</span>' : ''}</div><div class="tk-code">${esc(String(code).toUpperCase())}</div><div class="tk-plan">Durée : <b>${esc(f.duree)}</b></div></div>${loginHost() ? `<div class="tk-qrw">${qrSvg(loginUrl(code))}<span class="tk-cap">Scanner pour se connecter</span></div>` : ''}</div>
-    <div class="tk-help">Connectez-vous au WiFi et entrez le code</div></div>`;
+  const grp3 = c => { c = String(c).toUpperCase(); return c.length === 6 ? c.slice(0, 3) + ' ' + c.slice(3) : c; };
+  const ticketHtml = (code, f, test, lotId) => `<div class="tk" style="--c:${tkcol(f)}"><div class="tk-top"><span class="tk-brand">${esc(db.ssid || db.name)}</span><span class="tk-price">${esc(f.nom)} · ${fmt(f.prix)}</span></div>
+    <div class="tk-main"><div class="tk-left"><div class="tk-lbl">Code d'accès :${test ? ' <span class="tk-test">ESSAI</span>' : ''}</div><div class="tk-code">${esc(grp3(code))}</div><div class="tk-plan">Durée : <b>${esc(f.duree)}</b></div><div class="tk-plan"><b>1 ticket = 1 appareil</b></div></div>${loginHost() ? `<div class="tk-qrw">${qrSvg(loginUrl(code))}<span class="tk-cap">Scanner pour se connecter</span></div>` : ''}</div>
+    <div class="tk-help">Connectez-vous au WiFi et entrez le code</div>
+    <div class="tk-foot">${esc(db.wa || '')}</div><div class="tk-foot">${esc(loginHost())}${lotId ? ' · Lot ' + esc(lotId) : ''}</div></div>`;
   const printTickets = async (items, test) => {
-    $('planche').innerHTML = items.map(x => ticketHtml(x.code, x.f, test)).join('');
+    $('planche').innerHTML = items.map(x => ticketHtml(x.code, x.f, test, x.lot)).join('');
     const late = [...$('planche').querySelectorAll('img')].filter(i => !i.complete);
     if (late.length) await Promise.all(late.map(i => i.decode ? i.decode().catch(() => {}) : null));
     document.body.classList.add('imprime'); window.print(); document.body.classList.remove('imprime');
   };
-  const printLot = (f, lot) => printTickets(lotCodes(lot.id).map(t => ({ code: t.code, f })));
+  const printLot = (f, lot) => printTickets(lotCodes(lot.id).map(t => ({ code: t.code, f, lot: lot.id })));
   // test sheet: one row of four tickets (one per forfait, so the colours show) with a dummy code, to scan against the real router before printing a whole lot
   const printTest = () => printTickets(Array.from({ length: 4 }, (_, i) => ({ code: 'ESSAI1', f: db.forfaits[i % Math.max(1, db.forfaits.length)] || { id: '', nom: 'Forfait', duree: '', prix: 0 } })), true);
   const lowPaper = () => db.forfaits.filter(f => hasPaper(f.id) && paperOf(f.id).length < (db.seuil || 0));
   const lowStock = () => db.forfaits.filter(f => hasLots(f.id) && stockOf(f.id).length < (db.seuil || 0));
   // a code sold twice (two phones sold the same ticket while offline): the later sale gets another ticket
   const dupSales = () => { const seen = new Set(), out = []; db.sales.slice().sort((a, b) => a.ts - b.ts).forEach(x => (x.codes || []).forEach(c => { if (seen.has(c)) out.push({ sale: x, code: c }); else seen.add(c); })); return out; };
-  const pendBanner = () => pendingLots().length ? `<div class="card warn" data-a="tab" data-v="tix" style="cursor:pointer">📥 ${pendingLots().length} lot(s) de tickets pas encore importé(s) dans le routeur (${pendingLots().map(l => esc((db.forfaits.find(x => x.id === l.fid) || { nom: '?' }).nom) + ' × ' + l.n).join(', ')}). Ces codes ne sont pas vendus tant que vous n'avez pas coché « Importé ».</div>` : '';
+  const pendBanner = () => pendingLots().length ? `<div class="card warn" data-a="tab" data-v="tix" style="cursor:pointer">📥 ${pendingLots().length} lot(s) de tickets pas encore vérifié(s) dans le routeur (${pendingLots().map(l => esc(l.id)).join(', ')}). Ces codes ne sont pas vendus ni imprimés tant que la vérification n'est pas faite (Tickets → « Vérifier »).</div>` : '';
+  // old lots (made before the safe alphabet) that are still sold: the manager decides when to stop selling them
+  const oldBanner = () => { const o = db.lots.filter(l => lotLegacy(l) && !l.noSell && db.tickets.some(t => t.lot === l.id && t.status === 'stock')); return isMgr() && o.length ? `<div class="card warn">⚠ ${o.length} ancien(s) lot(s) contiennent des caractères qui se confondent (0/O, 1/I, 5/S, 8/B…). <b>Générez de nouveaux lots</b>, puis marquez les anciens « ne plus vendre » : <button class="btn sm sec" data-a="oldall" style="margin-left:6px">Ne plus vendre les anciens lots</button></div>` : ''; };
   const dupBanner = () => dupSales().length ? `<div class="card warn" data-a="fixdup" style="cursor:pointer">⚠ ${dupSales().length} code(s) vendu(s) deux fois (${dupSales().map(d => esc(d.code)).join(', ')}). Touchez ici pour donner un autre code au second client.</div>` : '';
+  // ---------- « Retrouver un code » and the lot list ----------
+  const tkState = t => { const l = db.lots.find(x => x.id === t.lot);
+    if (t.status === 'sold') return { cls: 'ok', txt: 'Vendu' + (t.soldAt ? ' le ' + tkTime(t.soldAt) : '') };
+    if (l && l.noSell) return { cls: 'bad', txt: 'Ancien lot – ne plus vendre' };
+    if (!lotImported(t.lot)) return { cls: 'warn', txt: 'Lot pas encore vérifié dans le routeur : ne pas vendre' };
+    return { cls: 'ok', txt: 'En stock, pas encore vendu' }; };
+  const tkRow = (t, why) => { const f = db.forfaits.find(x => x.id === t.fid) || { nom: 'Forfait supprimé' }, s = tkState(t);
+    return `<div class="row"><div class="g"><b style="font-family:'Courier New',monospace;font-size:17px;letter-spacing:.04em">${esc(grp3(t.code))}</b><small>${esc(f.nom)} · lot ${esc(t.lot)}${why ? ' · <i>' + esc(why) + '</i>' : ''}</small></div><b class="${s.cls}" style="text-align:right;max-width:55%">${esc(s.txt)}</b></div>`; };
+  const codeResult = q => { if (!normCode(q)) return '<small class="mut">Tapez le code que le client dit avoir (avec ou sans espace).</small>';
+    const r = findCode(q, db.tickets);
+    if (r.exact) return '<small class="ok"><b>✔ Ce ticket existe</b></small>' + tkRow(r.exact);
+    if (r.close.length) return '<small class="warn"><b>Ce code exact n\'existe pas. Codes proches :</b></small>' + r.close.slice(0, 8).map(x => tkRow(x.t, x.why)).join('') + (r.close.length > 8 ? `<small class="mut">+ ${r.close.length - 8} autre(s)</small>` : '');
+    return '<div class="empty">Ce code n\'a jamais été généré par CISPOLstore.</div>'; };
+  const searchCard = () => `<h2>🔎 Retrouver un code</h2><div class="card"><input id="fc_q" placeholder="Code du client (ex. JKT 7RX)" value="${esc(st.fcq || '')}" autocomplete="off" autocapitalize="characters" style="font-family:'Courier New',monospace;font-weight:700"><div id="fc_res" style="margin-top:8px">${codeResult(st.fcq || '')}</div></div>`;
+  const lotCard = l => { const lf = db.forfaits.find(x => x.id === l.fid) || { nom: 'Forfait supprimé', letter: '?' }, tk = lotCodes(l.id), left = tk.filter(t => t.status === 'stock').length, S = lotStatus(l), blk = printBlock(l), legacy = lotLegacy(l);
+    const col = { gen: 'var(--warn)', ver: 'var(--ok)', printed: 'var(--ok)', sold: 'var(--mut)', legacy: 'var(--mut)', old: 'var(--bad)' }[S.k], when = ts => new Date(ts).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    return `<div class="row" style="flex-wrap:wrap"><div class="g"><b>${esc(l.id)} · ${esc(lf.nom)} × ${l.n} <span class="mut">${l.dest === 'paper' ? '🖨️ papier' : '📱 application'}</span></b><small>généré le ${when(l.ts)} · ${left} restant(s), ${tk.length - left} vendu(s)</small>
+      <div style="margin-top:4px"><b style="color:${col}">${esc(S.txt)}</b><small>${l.importedAt && !legacy ? ' · vérifié le ' + when(l.importedAt) : ''}${l.printedAt ? ' · imprimé le ' + when(l.printedAt) : ''}</small></div>
+      ${legacy && !l.noSell ? `<label style="display:flex;gap:8px;align-items:center;margin-top:6px;color:${l.imported === false ? 'var(--warn)' : 'var(--ok)'}"><input type="checkbox" style="width:auto;margin:0" data-a="lotimp" data-v="${esc(l.id)}" ${l.imported === false ? '' : 'checked'}> ${l.imported === false ? 'À importer dans le routeur' : 'Importé dans le routeur'}</label>` : ''}
+      ${l.dest === 'paper' && blk ? `<small class="warn" style="display:block;margin-top:4px">🖨️ Impression bloquée : ${esc(blk)}</small>` : ''}</div>
+      <div class="bar" style="margin:0"><button class="btn sm sec" data-a="lotrsc" data-v="${esc(l.id)}">⬇ .rsc</button>
+        ${!legacy && l.imported === false ? `<button class="btn sm" data-a="lotverif" data-v="${esc(l.id)}">✅ Vérifier</button>` : ''}
+        ${l.dest === 'paper' ? `<button class="btn sm sec" data-a="lotprint" data-v="${esc(l.id)}" ${blk ? 'disabled style="opacity:.4" title="' + esc(blk) + '"' : ''}>🖨️</button>` : ''}
+        ${legacy ? `<button class="btn sm sec" data-a="lotnosell" data-v="${esc(l.id)}">${l.noSell ? 'Remettre en vente' : 'Ne plus vendre'}</button>` : ''}
+        <button class="btn sm sec" data-a="lotcsv" data-v="${esc(l.id)}">CSV</button><button class="btn sm sec" data-a="lotdel" data-v="${esc(l.id)}" title="Supprimer ce lot" ${tk.length - left ? 'disabled style="opacity:.4"' : ''}>🗑</button></div></div>`; };
   views.tix = () => {
-    if (!isMgr()) return { title: 'Tickets', sub: 'Stock disponible', html: `<div class="card">${db.forfaits.map(x => { const n = stockOf(x.id).length, low = hasLots(x.id) && n < (db.seuil || 0); return `<div class="row"><div class="g"><b><span class="badge" style="background:${fcol(x)}">${esc(x.letter)}</span> ${esc(x.nom)}</b><small>${esc(x.duree)}${hasPaper(x.id) ? ` · 🖨️ papier : ${paperOf(x.id).length}` : ''}</small></div><b class="${low ? 'bad' : n ? 'ok' : ''}">${n} ticket(s)${low ? ' ⚠' : ''}</b></div>`; }).join('')}</div><p class="mut">Seul le gérant génère et supprime les lots.</p>` };
-    const f = db.forfaits.find(x => x.id === st.tfid) || db.forfaits[0], lots = db.lots.slice().sort((a, b) => b.ts - a.ts).slice(0, 12);
+    if (!isMgr()) return { title: 'Tickets', sub: 'Stock disponible', html: `<div class="card">${db.forfaits.map(x => { const n = stockOf(x.id).length, low = hasLots(x.id) && n < (db.seuil || 0); return `<div class="row"><div class="g"><b><span class="badge" style="background:${fcol(x)}">${esc(x.letter)}</span> ${esc(x.nom)}</b><small>${esc(x.duree)}${hasPaper(x.id) ? ` · 🖨️ papier : ${paperOf(x.id).length}` : ''}</small></div><b class="${low ? 'bad' : n ? 'ok' : ''}">${n} ticket(s)${low ? ' ⚠' : ''}</b></div>`; }).join('')}</div><p class="mut">Seul le gérant génère et supprime les lots.</p>${searchCard()}` };
+    const f = db.forfaits.find(x => x.id === st.tfid) || db.forfaits[0], lots = db.lots.slice().sort((a, b) => b.ts - a.ts).slice(0, 30);
     return { title: 'Tickets', sub: 'Stock de codes WiFi', html: `
-      ${dupBanner()}${pendBanner()}
+      ${dupBanner()}${pendBanner()}${oldBanner()}${searchCard()}
       <h2>🎟 Générer des tickets</h2><div class="card"><label>Forfait</label><select id="t_f">${db.forfaits.map(x => `<option value="${esc(x.id)}" ${x.id === f.id ? 'selected' : ''}>${esc(x.nom)} (${esc(x.duree)})</option>`).join('')}</select>
         <label>Destination des tickets</label><select id="t_dest"><option value="app" ${st.tdest !== 'paper' ? 'selected' : ''}>📱 Vente dans l'application (le code s'affiche au client)</option><option value="paper" ${st.tdest === 'paper' ? 'selected' : ''}>🖨️ Tickets papier (à imprimer et vendre à la main)</option></select>
         <label>Nombre de tickets (1 à 300)</label><input id="t_n" type="number" inputmode="numeric" min="1" max="300" value="${st.tn}">
         <button class="btn full" data-a="genlot">🎟 Générer le lot</button>
-        <p class="mut" style="margin-bottom:0">Après la génération : téléchargez le fichier <b>.rsc</b>, importez-le dans le routeur (Winbox → Files → glisser le fichier → New Terminal : <code>/import file-name=…</code>), puis imprimez les tickets.</p></div>
+        <p class="mut" style="margin-bottom:0">Après la génération : (1) importez le fichier <b>.rsc</b> dans le routeur (Winbox → Files → glisser le fichier → New Terminal : <code>/import file-name=…</code>), (2) importez de la même façon le <b>fichier de vérification</b>, (3) collez son résultat avec « ✅ Vérifier ». Le lot n'est vendu et imprimable qu'ensuite.</p></div>
       <h2>Stock</h2><div class="card">${db.forfaits.map(x => { const n = stockOf(x.id).length, low = hasLots(x.id) && n < (db.seuil || 0); return `<div class="row"><div class="g"><b><span class="badge" style="background:${fcol(x)}">${esc(x.letter)}</span> ${esc(x.nom)}</b><small>${esc(x.duree)} · profil ${esc(x.profil || '—')}${upt(x.limite) ? ' · limite ' + esc(upt(x.limite)) : ''}${hasPaper(x.id) ? ` · 🖨️ papier : <b>${paperOf(x.id).length}</b>` : ''}</small></div><b class="${low ? 'bad' : n ? 'ok' : ''}">${n} ticket(s)${low ? ' ⚠' : ''}${pendingOf(x.id) ? `<small style="font-weight:400" class="warn">+ ${pendingOf(x.id)} à importer</small>` : ''}</b></div>`; }).join('')}</div>
       <button class="btn sec full" data-a="tab" data-v="free" style="margin:0 0 12px">🔎 Voir les tickets non utilisés (${db.tickets.filter(t => t.status === 'stock').length}) et vendus (${db.tickets.filter(t => t.status === 'sold').length})</button>
-      <h2>Derniers lots</h2><div class="card">${lots.length ? lots.map(l => { const lf = db.forfaits.find(x => x.id === l.fid) || { nom: 'Forfait supprimé', letter: '?' }, tk = lotCodes(l.id), left = tk.filter(t => t.status === 'stock').length; return `<div class="row" style="flex-wrap:wrap"><div class="g"><b>${esc(lf.nom)} × ${l.n} <span class="mut">${l.dest === 'paper' ? '🖨️ papier' : '📱 application'}</span></b><small>${new Date(l.ts).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${left} restant(s), ${tk.length - left} vendu(s)</small><label style="display:flex;gap:8px;align-items:center;margin-top:6px;color:${l.imported === false ? 'var(--warn)' : 'var(--ok)'}"><input type="checkbox" style="width:auto;margin:0" data-a="lotimp" data-v="${l.id}" ${l.imported === false ? '' : 'checked'}> ${l.imported === false ? 'À importer dans le routeur' : 'Importé dans le routeur'}</label></div><div class="bar" style="margin:0"><button class="btn sm sec" data-a="lotrsc" data-v="${l.id}">⬇ .rsc</button>${l.dest === 'paper' ? `<button class="btn sm sec" data-a="lotprint" data-v="${l.id}">🖨️</button>` : ''}<button class="btn sm sec" data-a="lotcsv" data-v="${l.id}">CSV</button><button class="btn sm sec" data-a="lotdel" data-v="${l.id}" title="Supprimer ce lot" ${tk.length - left ? 'disabled style="opacity:.4"' : ''}>🗑</button></div></div>`; }).join('') : '<div class="empty">Aucun lot généré.</div>'}</div>` };
+      <h2>Derniers lots</h2><div class="card">${lots.length ? lots.map(lotCard).join('') : '<div class="empty">Aucun lot généré.</div>'}</div>` };
   };
   // every generated ticket, either still unused (stock) or already sold, with its own side; gérant only
   const freeList = () => { const q = st.uq.trim().toUpperCase(), sold = st.us === 'sold'; return db.tickets.filter(t => t.status === (sold ? 'sold' : 'stock') && (st.ud === 'all' || lotDest(t.lot) === st.ud) && (st.uff === 'all' || t.fid === st.uff) && (!q || String(t.code).toUpperCase().includes(q))).sort((a, b) => sold ? (b.soldAt || 0) - (a.soldAt || 0) : String(a.fid).localeCompare(String(b.fid)) || a.ts - b.ts); };
   const FREE_MAX = 300, tkTime = ts => new Date(ts).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const saleOfTicket = t => db.sales.find(x => x.id === t.saleId);
   const freeRows = l => l.length ? l.slice(0, FREE_MAX).map(t => { const f = db.forfaits.find(x => x.id === t.fid) || { nom: 'Forfait supprimé', letter: '?', id: '?' }, sold = t.status === 'sold', sl = sold && saleOfTicket(t);
-    return `<div class="row"><div class="g"><b style="font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em">${esc(t.code)}</b><small><span class="badge" style="background:${fcol(f)}">${esc(f.letter)}</span> ${esc(f.nom)} · ${sold ? `<span class="ok">vendu le ${t.soldAt ? tkTime(t.soldAt) : '—'}</span>${sl ? ' · ' + (sl.by ? 'par ' + esc(sl.by) : 'sans vendeur') + ' · ' + esc(sl.mode) : ''} · ` : `généré le ${tkTime(t.ts)} · `}${lotDest(t.lot) === 'paper' ? '🖨️ papier' : '📱 application'}${!sold && !lotImported(t.lot) ? ' · <span class="warn">à importer dans le routeur</span>' : ''}</small></div></div>`; }).join('') + (l.length > FREE_MAX ? `<div class="empty">+ ${l.length - FREE_MAX} autre(s) : affinez la recherche ou exportez le fichier CSV.</div>` : '') : `<div class="empty">Aucun ticket ${st.us === 'sold' ? 'vendu' : 'non utilisé'} pour ce filtre.</div>`;
+    return `<div class="row"><div class="g"><b style="font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em">${esc(t.code)}</b><small><span class="badge" style="background:${fcol(f)}">${esc(f.letter)}</span> ${esc(f.nom)} · ${sold ? `<span class="ok">vendu le ${t.soldAt ? tkTime(t.soldAt) : '—'}</span>${sl ? ' · ' + (sl.by ? 'par ' + esc(sl.by) : 'sans vendeur') + ' · ' + esc(sl.mode) : ''} · ` : `généré le ${tkTime(t.ts)} · `}${lotDest(t.lot) === 'paper' ? '🖨️ papier' : '📱 application'}${!sold && !lotImported(t.lot) ? ' · <span class="warn">à importer dans le routeur (puis vérifier)</span>' : ''}</small></div></div>`; }).join('') + (l.length > FREE_MAX ? `<div class="empty">+ ${l.length - FREE_MAX} autre(s) : affinez la recherche ou exportez le fichier CSV.</div>` : '') : `<div class="empty">Aucun ticket ${st.us === 'sold' ? 'vendu' : 'non utilisé'} pour ce filtre.</div>`;
   views.free = () => {
     const sold = st.us === 'sold', unused = db.tickets.filter(t => t.status === 'stock'), used = db.tickets.filter(t => t.status === 'sold'), cur = sold ? used : unused, l = freeList(), cnt = id => cur.filter(t => t.fid === id).length;
     return { title: sold ? 'Tickets vendus' : 'Tickets non utilisés', sub: sold ? used.length + ' ticket(s) vendu(s)' : unused.length + ' ticket(s) encore valables', html: `
@@ -742,8 +829,9 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
       <label>Taux du jour (1 $ = … FC)</label><input id="s_rate" type="number" inputmode="numeric" min="1" value="${db.rate}">
       <label>Nom du serveur hotspot (routeur)</label><input id="s_server" value="${esc(db.server)}" autocapitalize="none">
       <label>Nom du Wi-Fi (imprimé sur les tickets)</label><input id="s_ssid" value="${esc(db.ssid)}">
-      <label>Adresse de la page de connexion (QR code)</label><input id="s_host" value="${esc(db.loginHost)}" placeholder="wifi.cispolstore (vide = pas de QR)" autocapitalize="none" autocomplete="off" inputmode="url">
-      <p class="mut" style="margin:4px 0 8px">Le QR ouvre <code>http://${esc(loginHost() || '…')}/login?username=<i>code</i></code>. Laissez vide pour imprimer sans QR. <button class="btn sm sec" data-a="tktest" style="margin-left:6px">🖨️ Page d'essai</button></p>
+      <label>Adresse de la page de connexion (QR code)</label><input id="s_host" value="${esc(db.loginHost)}" placeholder="wifi.cispol (vide = pas de QR)" autocapitalize="none" autocomplete="off" inputmode="url">
+      <label>WhatsApp imprimé sur les tickets</label><input id="s_wa" value="${esc(db.wa || '')}" placeholder="+243 …">
+      <p class="mut" style="margin:4px 0 8px">Le QR ouvre <code>http://${esc(loginHost() || '…')}/login?username=<i>code</i>&amp;password=<i>code</i></code>. Laissez vide pour imprimer sans QR. <button class="btn sm sec" data-a="tktest" style="margin-left:6px">🖨️ Page d'essai</button></p>
       <label>Alerte quand il reste moins de … tickets d'un forfait</label><input id="s_seuil" type="number" inputmode="numeric" min="0" value="${db.seuil}">
       <button class="btn full" data-a="saveset">Enregistrer</button></div>
     <h2>Forfaits et prix</h2><div class="card">${db.forfaits.length ? '' : '<p class="mut" style="margin-top:0">Ce site n\'a encore aucun forfait : créez le premier avec « + Ajouter un forfait » ci-dessous (nom, durée, prix, lettre du code, profil MikroTik et limite d\'uptime).</p>'}${db.forfaits.map(f => `<div class="row"><div class="g"><b>${esc(f.nom)}</b><small>${esc(f.duree)}</small></div><b>${fmt(f.prix)}</b><button class="btn sm sec" data-a="editf" data-v="${esc(f.id)}">✎</button></div>`).join('')}<button class="btn sec full" data-a="newf">+ Ajouter un forfait</button></div>
@@ -860,6 +948,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
     $('nav').innerHTML = NAV.filter(([k]) => canView(k)).map(([k, i, t]) => `<button class="${(st.tab === 'sales' || st.tab === 'vend' ? 'rep' : st.tab === 'free' ? 'tix' : st.tab === 'sites' ? 'set' : st.tab) === k ? 'on' : ''}" data-a="tab" data-v="${k}"><b>${i}</b>${t}</button>`).join('');
     $('nav').insertAdjacentHTML('afterbegin', `<div class="nav-brand"><i></i>${esc(db.name)}</div>`); $('nav').insertAdjacentHTML('beforeend', '<button class="nav-keys" data-a="keys"><b>⌨</b>Raccourcis <kbd>?</kbd></button>');
     $('view').dataset.v = st.tab; if (st.tab === 'home') { const m = $('view'); [...m.querySelectorAll(':scope > h2')].forEach(h => { const n = h.nextElementSibling; if (!n) return; const w = document.createElement('section'); w.className = 'blk'; h.before(w); w.append(h, n); }); }
+    if ($('fc_q')) $('fc_q').oninput = () => { st.fcq = $('fc_q').value; $('fc_res').innerHTML = codeResult(st.fcq); };
     if ($('uq')) $('uq').oninput = () => { st.uq = $('uq').value; const l = freeList(); $('ulist').innerHTML = freeRows(l); $('ucnt').textContent = l.length + ' ticket(s)'; };
     if ($('sq')) $('sq').oninput = () => { st.sq = $('sq').value; const l = salesFiltered(); $('slist').innerHTML = saleRows(l); $('stot').textContent = salesTot(l); };
     if ($('cdate')) $('cdate').onchange = () => { const d = $('cdate').value; if (d && d <= today()) { st.cd = d; draw(); } };
@@ -1349,7 +1438,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
     csv: () => { const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`, x = monthData(st.rm), rows = [['Date', 'Heure', 'Type', 'Libellé', 'Code', 'Mode', 'Devise', 'Montant', 'Équivalent FC'],
       ...x.S.map(s => [s.date, hhmm(s.ts), 'Vente', `${s.qty} × ${fname(s.fid)}`, s.ref || '', s.mode, 'CDF', s.amount, s.amount]), ...x.E.map(e => [e.date, hhmm(e.ts || 0), 'Dépense', e.label || e.cat, '', e.mode, e.cur, -e.amount, -expCDF(e)])].sort((a, b) => a[0].localeCompare(b[0]));
       download(`wifizone-${st.rm}.csv`, '﻿' + rows.map(r => r.map(q).join(';')).join('\n'), 'text/csv'); },
-    saveset: () => { const r = Math.round(+$('s_rate').value); if (!(r > 0)) return toast('Taux invalide'); db.name = $('s_name').value.trim() || 'WiFi Zone'; db.rate = r; db.server = $('s_server').value.trim() || 'hotspot-cispol'; db.ssid = $('s_ssid').value.trim() || 'WiFi Zone'; db.loginHost = $('s_host').value.trim(); db.seuil = Math.max(0, parseInt($('s_seuil').value, 10) || 0); save(); draw(); toast('Réglages enregistrés'); },
+    saveset: () => { const r = Math.round(+$('s_rate').value); if (!(r > 0)) return toast('Taux invalide'); db.name = $('s_name').value.trim() || 'WiFi Zone'; db.rate = r; db.server = $('s_server').value.trim() || 'hotspot-cispol'; db.ssid = $('s_ssid').value.trim() || 'WiFi Zone'; db.loginHost = $('s_host').value.trim(); db.wa = $('s_wa').value.trim(); db.seuil = Math.max(0, parseInt($('s_seuil').value, 10) || 0); save(); draw(); toast('Réglages enregistrés'); },
     syncreq: () => { if (!mgrOpen()) return; try { localStorage.setItem(SREQ, syncRequired() ? '0' : '1'); } catch (e) {} draw(); toast(syncRequired() ? 'Les sites non synchronisés sont désactivés' : 'Les sites non synchronisés restent utilisables'); },
     gatemgr: () => managerLogin(),
     mcon: () => { if (!mgrOpen()) return toast('Réservé au manager'); modal('Activer l\'espace manager', `<p class="mut" style="margin-top:0">Vos sites seront gardés <b>chiffrés</b> dans cet espace. Avec son nom et sa phrase, vous les retrouverez sur n'importe quel téléphone. <b>Cette phrase ouvre tous vos sites</b> : longue, secrète, jamais donnée à un gérant. Notez-la.</p>
@@ -1409,17 +1498,31 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
       modal('Nouveaux codes à donner', `<p class="mut" style="margin-top:0">Ces clients avaient reçu un code déjà vendu. Donnez-leur le nouveau code :</p>${done.map(x => `<div class="row"><div class="g"><small>${esc(x.f.nom)} · remplace ${esc(x.old)}</small></div><b style="font-family:monospace;font-size:20px">${esc(x.code)}</b></div>`).join('')}`); },
     genlot: () => { const f = db.forfaits.find(x => x.id === $('t_f').value), n = Math.min(300, Math.max(1, parseInt($('t_n').value, 10) || 0)); if (!f) return;
       if (!f.profil) return toast('Renseignez d\'abord le profil MikroTik de ce forfait (Réglages → ✎)'); st.tfid = f.id; st.tn = n; st.tdest = $('t_dest').value === 'paper' ? 'paper' : 'app';
-      const lot = genLot(f, n, st.tdest); draw(); download(safeFile('tickets', f.nom, lot.id) + '.rsc', rscOf(f, lot), 'text/plain;charset=utf-8'); toast(`${n} tickets ${st.tdest === 'paper' ? 'papier ' : ''}${f.nom} générés : importez le fichier .rsc dans le routeur${st.tdest === 'paper' ? ', puis imprimez-les' : ''}`); },
+      let lot; try { lot = genLot(f, n, st.tdest); } catch (e) { return toast(e.message); }
+      draw(); download(rscName(lot), rscOf(f, lot), 'text/plain;charset=utf-8'); toast(`Lot ${lot.id} : ${n} tickets ${f.nom}. Importez le .rsc dans le routeur, puis cliquez « Vérifier » : le lot ne se vend qu'ensuite`); },
     fstat: v => { st.us = v; st.uff = 'all'; draw(); }, fdest: v => { st.ud = v; draw(); }, ffor: v => { st.uff = v; draw(); },
     freecopy: () => { const l = freeList(); if (!l.length) return toast('Aucun ticket à copier'); copy(l.map(t => t.code).join('\n')); },
     freecsv: () => { const l = freeList(), sold = st.us === 'sold', q = x => '"' + String(x).replace(/"/g, '""') + '"'; download(`tickets-${sold ? 'vendus' : 'non-utilises'}-${today()}.csv`, '\ufeff' + [sold ? ['Code', 'Forfait', 'Destination', 'Vendu le', 'Vendeur', 'Mode de paiement'] : ['Code', 'Forfait', 'Destination', 'Généré le', 'Importé dans le routeur'], ...l.map(t => { const f = db.forfaits.find(x => x.id === t.fid), dest = lotDest(t.lot) === 'paper' ? 'papier' : 'application', sl = sold && saleOfTicket(t); return sold ? [t.code, f ? f.nom : '', dest, t.soldAt ? new Date(t.soldAt).toLocaleString('fr-FR') : '', sl ? sl.by || '' : '', sl ? sl.mode : ''] : [t.code, f ? f.nom : '', dest, new Date(t.ts).toLocaleString('fr-FR'), lotImported(t.lot) ? 'oui' : 'non']; })].map(r => r.map(q).join(';')).join('\n'), 'text/csv'); },
-    lotimp: v => { const l = db.lots.find(x => x.id === v); if (!l) return;
+    // old lots only: a manual « imported » tick (new lots are checked with the verification file)
+    lotimp: v => { const l = db.lots.find(x => x.id === v); if (!l) return; if (!lotLegacy(l)) { draw(); return toast('Utilisez « Vérifier » : le lot passe en vérifié quand le routeur confirme N/N'); }
       if (l.imported === false) { l.imported = true; l.importedAt = Date.now(); save(); draw(); return toast('Lot importé : ses tickets sont maintenant en vente'); }
       if (db.tickets.some(t => t.lot === l.id && t.status === 'sold')) { draw(); return toast('Des tickets de ce lot sont déjà vendus : on ne peut plus le repasser « à importer »'); }
       l.imported = false; delete l.importedAt; save(); draw(); },
-    lotrsc: v => { const l = db.lots.find(x => x.id === v), f = l && db.forfaits.find(x => x.id === l.fid); if (f) download(safeFile('tickets', f.nom, l.id) + '.rsc', rscOf(f, l), 'text/plain;charset=utf-8'); },
-    tktest: () => { db.ssid = $('s_ssid').value.trim() || 'WiFi Zone'; db.loginHost = $('s_host').value.trim(); save(); printTest(); },
-    lotprint: v => { const l = db.lots.find(x => x.id === v), f = l && db.forfaits.find(x => x.id === l.fid); if (!f) return; if (l.dest !== 'paper') return toast('Les tickets de l\'application ne s\'impriment pas : générez un lot « papier »'); printLot(f, l); },
+    lotrsc: v => { const l = db.lots.find(x => x.id === v), f = l && db.forfaits.find(x => x.id === l.fid); if (f) download(rscName(l), rscOf(f, l), 'text/plain;charset=utf-8'); },
+    // paste what the router printed after the verification file: N/N present = the lot becomes « importé (vérifié) »
+    lotverif: v => { const l = db.lots.find(x => x.id === v); if (!l) return;
+      modal('Vérifier le lot ' + l.id, `<ol class="mut" style="margin:0 0 8px;padding-left:18px"><li>Importez <b>${esc(rscName(l))}</b> dans le routeur.</li><li>Importez <b>${esc(verifName(l))}</b> : Winbox → Files → New Terminal : <code>/import file-name=${esc(verifName(l))}</code></li><li>Collez ici les lignes affichées par le routeur.</li></ol>
+        <button type="button" class="btn sm sec" id="vf_dl">⬇ Fichier de vérification</button><label>Résultat du routeur</label><textarea id="vf_txt" rows="5" style="width:100%;font-family:monospace" placeholder="Lot ${esc(l.id)} : ${l.n}/${l.n} presents"></textarea><p id="vf_msg" class="bad" style="min-height:1.3em;margin:6px 0 0"></p>`,
+        () => { const r = parseVerif($('vf_txt').value, l); if (!r.ok) { $('vf_msg').textContent = r.msg; return false; }
+          l.imported = true; l.importedAt = l.verifiedAt = Date.now(); save(); draw(); toast(`Lot ${l.id} vérifié (${r.n}/${r.t}) : ses tickets sont en vente`); }, 'Valider le lot');
+      $('vf_dl').onclick = () => download(verifName(l), verifOf(l), 'text/plain;charset=utf-8'); },
+    lotnosell: v => { const l = db.lots.find(x => x.id === v); if (!l || !lotLegacy(l)) return; l.noSell = !l.noSell; if (!l.noSell) delete l.noSell; save(); draw(); toast(l.noSell ? 'Lot marqué « ancien lot – ne plus vendre »' : 'Lot remis en vente'); },
+    oldall: () => { const o = db.lots.filter(l => lotLegacy(l) && !l.noSell); if (!o.length) return;
+      if (!confirm(`Marquer ${o.length} ancien(s) lot(s) « ne plus vendre » ? Rien n'est supprimé : leurs tickets ne seront plus donnés ni imprimés, et vous pouvez les remettre en vente lot par lot.\n\nAssurez-vous d'avoir généré de nouveaux lots avant, sinon plus aucun ticket n'est vendable.`)) return;
+      o.forEach(l => { l.noSell = true; }); save(); draw(); toast(`${o.length} ancien(s) lot(s) : ne plus vendre`); },
+    tktest: () => { db.ssid = $('s_ssid').value.trim() || 'WiFi Zone'; db.loginHost = $('s_host').value.trim(); db.wa = $('s_wa').value.trim(); save(); printTest(); },
+    lotprint: async v => { const l = db.lots.find(x => x.id === v), f = l && db.forfaits.find(x => x.id === l.fid); if (!f) return; if (l.dest !== 'paper') return toast('Les tickets de l\'application ne s\'impriment pas : générez un lot « papier »');
+      if (printBlock(l)) return toast(printBlock(l)); await printLot(f, l); l.printedAt = Date.now(); save(); draw(); },
     // delete a lot nothing was sold from; if it was imported into the router, a cleanup .rsc removes its codes there too
     lotdel: v => { const l = db.lots.find(x => x.id === v); if (!l) return; const f = db.forfaits.find(x => x.id === l.fid) || { nom: 'forfait' }, tk = lotCodes(l.id);
       if (tk.some(t => t.status === 'sold')) return toast(`Impossible : ${tk.filter(t => t.status === 'sold').length} ticket(s) de ce lot sont déjà vendus`);
