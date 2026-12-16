@@ -611,6 +611,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
     codes.forEach((code, i) => db.tickets.push({ id: code, code, ts: t0 + i, fid: f.id, lot: id, status: 'stock' })); save(); return id; };
   const impOpen = () => { const imp = { txt: '', name: '' }, f0 = db.forfaits.find(x => x.id === st.tfid) || db.forfaits[0];
     modal('Importer des tickets', `<p class="mut" style="margin-top:0">Tickets créés par une autre application et déjà enregistrés dans le routeur : ils deviennent du stock vendable ici, sans fichier .rsc. Choisissez le fichier (PDF, CSV ou texte) ou collez les codes.</p>
+      ${isOwner() && sitesReg().list.length > 1 ? `<label>Site qui reçoit les tickets</label><select id="im_site">${sitesReg().list.map(x => `<option value="${esc(x.id)}" ${x.id === sitesReg().active ? 'selected' : ''}>${esc(x.id === sitesReg().active ? db.name : x.name || 'Site sans nom')}</option>`).join('')}</select>` : ''}
       <label>Forfait de ces tickets</label><select id="im_f">${db.forfaits.map(x => `<option value="${esc(x.id)}" ${x.id === f0.id ? 'selected' : ''}>${esc(x.nom)} (${esc(x.duree)})</option>`).join('')}</select>
       <label>Destination</label><select id="im_dest"><option value="app">📱 Vente dans l'application (le code s'affiche au client)</option><option value="paper">🖨️ Tickets papier déjà imprimés</option></select>
       <label>Fichier (PDF, CSV, TXT)</label><input type="file" id="im_file" accept=".pdf,.csv,.txt,.tsv,application/pdf,text/*">
@@ -623,6 +624,8 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
       r.fresh = r.codes.filter(c => !known.has(c.toUpperCase())); r.dup = r.codes.length - r.fresh.length;
       $('im_prev').innerHTML = imp.err ? `<span class="bad">${esc(imp.err)}</span>` : r.codes.length ? `<b class="ok">${r.codes.length} code(s) de ${r.len} caractères trouvés</b> · ${r.fresh.length} nouveau(x)${r.dup ? `, <span class="warn">${r.dup} déjà dans l'application (ignorés)</span>` : ''}<br><span style="font-family:monospace">${r.fresh.slice(0, 6).map(esc).join(' · ')}${r.fresh.length > 6 ? ' …' : ''}</span>` : (imp.name || $('im_txt').value.trim()) ? '<span class="warn">Aucun code reconnu. Si le PDF ne contient que des images (QR code), collez les codes ou envoyez un export CSV de l\'autre application ; sinon réglez la longueur du code.</span>' : 'Aucun fichier lu.';
       return r; };
+    // the manager picks another site: the app switches to it (each site keeps its own tickets) and the window opens again there
+    if ($('im_site')) $('im_site').onchange = () => { try { sessionStorage.setItem('wifizone-imp-open', '1'); } catch (e) {} A.siteopen($('im_site').value); };
     $('im_file').onchange = async () => { const fl = $('im_file').files[0]; imp.err = ''; imp.txt = ''; imp.name = fl ? fl.name : ''; if (fl) { try { imp.txt = /\.pdf$/i.test(fl.name) || fl.type === 'application/pdf' ? await pdfText(await fl.arrayBuffer()) : await fl.text(); } catch (e) { imp.err = 'Lecture impossible : ' + e.message; } } imPrev(); };
     ['im_txt', 'im_len', 'im_dig'].forEach(i => { $(i).oninput = imPrev; $(i).onchange = imPrev; });
   };
@@ -1690,6 +1693,8 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   // App shortcuts (long-press menu on Android): ?go=<screen>; an unknown screen is ignored and a profile without access falls back to Vendre after sign-in
   { const g = new URLSearchParams(location.search).get('go'); if (g && views[g] && g !== 'sales') st.tab = g; }
   if (mgrOpen()) { me = managerMe(); mgrTouch(); lockEl.classList.remove('on'); draw(); } else { draw(); unlockScreen(); } if (cfg) schedule(1500);
+  // after the manager switched site from the import window: show the Tickets screen and open the window again
+  try { if (sessionStorage.getItem('wifizone-imp-open') === '1') { sessionStorage.removeItem('wifizone-imp-open'); if (isOwner() && views.tix) { st.tab = 'tix'; draw(); setTimeout(() => impOpen(), 300); } } } catch (e) {}
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     // a new version was installed in the background: offer to reload (the open page still shows the old one)
     let hadController = !!navigator.serviceWorker.controller;
