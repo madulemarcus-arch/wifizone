@@ -260,7 +260,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   const SITES_KEY = 'wifizone-sites';
   const sitesReg = () => { try { const r = JSON.parse(localStorage.getItem(SITES_KEY)); if (r && Array.isArray(r.list) && r.list.some(x => x.id === r.active)) return r; } catch (e) {} return { active: '', list: [{ id: '', name: '' }] }; };
   const SITE = sitesReg().active, SFX = SITE ? '-' + SITE : '';
-  const $ = id => document.getElementById(id), KEY = 'wifizone-v1' + SFX, VERSION = 'v62'; // VERSION must match CACHE in sw.js
+  const $ = id => document.getElementById(id), KEY = 'wifizone-v1' + SFX, VERSION = 'v63'; // VERSION must match CACHE in sw.js
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pad = n => String(n).padStart(2, '0');
   const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -410,13 +410,14 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   // status of a lot, in order: généré → importé (vérifié) → imprimé → vendu (old lots: shown as such, never "verified")
   const lotStatus = l => { const tk = lotCodes(l.id), sold = tk.length && tk.every(t => t.status === 'sold');
     if (l.noSell) return { k: 'old', txt: 'ancien lot – ne plus vendre' };
+    if (l.ext) return sold ? { k: 'sold', txt: 'vendu' } : { k: 'ver', txt: 'importé (autre application)' };
     if (lotLegacy(l)) return { k: 'legacy', txt: 'ancien lot (importé)' };
     if (l.imported === false) return { k: 'gen', txt: 'généré' };
     if (sold) return { k: 'sold', txt: 'vendu' };
     if (l.dest === 'paper' && l.printedAt) return { k: 'printed', txt: 'imprimé' };
     return { k: 'ver', txt: 'importé (vérifié)' }; };
   // printing only from « importé (vérifié) » (an old lot already in the router stays printable unless it is marked « ne plus vendre »)
-  const printBlock = l => l.noSell ? 'Ce lot est marqué « ancien lot – ne plus vendre ».' : l.imported === false ? 'Lot pas encore vérifié : importez le fichier .rsc dans le routeur, importez le fichier de vérification, puis collez son résultat (bouton « Vérifier »).' : '';
+  const printBlock = l => l.ext ? 'Tickets importés : ils sont déjà imprimés par l\'autre application.' : l.noSell ? 'Ce lot est marqué « ancien lot – ne plus vendre ».' : l.imported === false ? 'Lot pas encore vérifié : importez le fichier .rsc dans le routeur, importez le fichier de vérification, puis collez son résultat (bouton « Vérifier »).' : '';
   // RouterOS duration for limit-uptime (1d, 12h, 1d12h…): empty when the forfait has none or the text is not a duration
   const upt = v => { v = String(v || '').trim().toLowerCase().replace(/\s+/g, '').replace(/(\d+)(?:jours?|j)/g, '$1d').replace(/(\d+)(?:heures?|h)/g, '$1h').replace(/(\d+)semaines?/g, '$1w').replace(/(\d+)mois/g, (m, n) => n * 30 + 'd').replace(/(\d+)(?:minutes?|min)/g, '$1m').replace(/(\d+)secondes?/g, '$1s'); return /^(\d+[wdhms])+$/.test(v) ? v : ''; };
   // RouterOS reads a space as the end of a value: a name with a space ("30 jours") must be quoted, and " \ $ ? escaped inside the quotes
@@ -551,6 +552,84 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   // old lots (made before the safe alphabet) that are still sold: the manager decides when to stop selling them
   const oldBanner = () => { const o = db.lots.filter(l => lotLegacy(l) && !l.noSell && db.tickets.some(t => t.lot === l.id && t.status === 'stock')); return isMgr() && o.length ? `<div class="card warn">⚠ ${o.length} ancien(s) lot(s) contiennent des caractères qui se confondent (0/O, 1/I, 5/S, 8/B…). <b>Générez de nouveaux lots</b>, puis marquez les anciens « ne plus vendre » : <button class="btn sm sec" data-a="oldall" style="margin-left:6px">Ne plus vendre les anciens lots</button></div>` : ''; };
   const dupBanner = () => dupSales().length ? `<div class="card warn" data-a="fixdup" style="cursor:pointer">⚠ ${dupSales().length} code(s) vendu(s) deux fois (${dupSales().map(d => esc(d.code)).join(', ')}). Touchez ici pour donner un autre code au second client.</div>` : '';
+  // ---------- Import of tickets made by another application (PDF, CSV or text) ----------
+  // The other application already created these users in the router: here they only become sellable stock (no .rsc, no verification).
+  // PDF: no library. Streams are inflated with DecompressionStream, text operators are read, and ToUnicode maps turn glyph codes back into characters.
+  const b2s = u8 => { let o = ''; for (let i = 0; i < u8.length; i += 8192) o += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return o; };
+  const inflate = async u8 => { const ds = new DecompressionStream('deflate'), w = ds.writable.getWriter(); w.write(u8).catch(() => {}); w.close().catch(() => {}); return new Uint8Array(await new Response(ds.readable).arrayBuffer()); };
+  const hexStr = h => { h = h.replace(/\s+/g, ''); if (h.length % 2) h += '0'; const o = []; for (let i = 0; i < h.length; i += 2) o.push(parseInt(h.substr(i, 2), 16)); return o; };
+  const u16 = h => { const b = hexStr(h); let o = ''; for (let i = 0; i + 1 < b.length; i += 2) o += String.fromCharCode(b[i] << 8 | b[i + 1]); return o.length ? o : b.map(c => String.fromCharCode(c)).join(''); };
+  // ToUnicode CMap: map of source code → text, and the number of bytes of a source code
+  const parseCmap = t => { const m = new Map(); let bytes = 1; const num = h => parseInt(h, 16);
+    for (const blk of t.matchAll(/beginbfchar([\s\S]*?)endbfchar/g)) for (const x of blk[1].matchAll(/<([0-9A-Fa-f\s]+)>\s*<([0-9A-Fa-f\s]*)>/g)) { bytes = Math.max(bytes, x[1].replace(/\s/g, '').length / 2); m.set(num(x[1]), u16(x[2])); }
+    for (const blk of t.matchAll(/beginbfrange([\s\S]*?)endbfrange/g)) for (const x of blk[1].matchAll(/<([0-9A-Fa-f\s]+)>\s*<([0-9A-Fa-f\s]+)>\s*(<[0-9A-Fa-f\s]*>|\[[^\]]*\])/g)) { bytes = Math.max(bytes, x[1].replace(/\s/g, '').length / 2); const lo = num(x[1]), hi = Math.min(num(x[2]), lo + 65535);
+      if (x[3][0] === '[') { let i = lo; for (const d of x[3].matchAll(/<([0-9A-Fa-f\s]*)>/g)) m.set(i++, u16(d[1])); } else { const base = u16(x[3].slice(1, -1)), last = base.charCodeAt(base.length - 1); for (let c = lo; c <= hi; c++) m.set(c, base.slice(0, -1) + String.fromCharCode(last + c - lo)); } }
+    return { m, bytes }; };
+  const dictAfter = (t, key) => { const i = t.indexOf(key); if (i < 0) return ''; let j = i + key.length; while (/\s/.test(t[j])) j++; if (t.substr(j, 2) !== '<<') return ''; let d = 0, k = j; for (; k < t.length; k++) { if (t.substr(k, 2) === '<<') { d++; k++; } else if (t.substr(k, 2) === '>>') { d--; k++; if (!d) return t.slice(j, k + 1); } } return t.slice(j); };
+  const pdfText = async buf => {
+    const raw = b2s(new Uint8Array(buf)); if (!/^%PDF/.test(raw.slice(0, 1024).trimStart())) throw new Error('Ce fichier n\'est pas un PDF');
+    const objs = new Map(); const re = /(\d+)\s+(\d+)\s+obj\b([\s\S]*?)endobj/g; let mm;
+    while ((mm = re.exec(raw))) { const body = mm[3], si = body.search(/stream\r?\n/); let dict = body, data = null;
+      if (si >= 0) { dict = body.slice(0, si); let st = body.indexOf('stream', si) + 6; if (body[st] === '\r') st++; if (body[st] === '\n') st++; const en = body.lastIndexOf('endstream'); const bin = body.slice(st, en < st ? body.length : en);
+        data = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) data[i] = bin.charCodeAt(i) & 255;
+        if (/FlateDecode/.test(dict)) { let ok = null; for (const cut of [0, 1, 2]) { try { ok = await inflate(data.subarray(0, data.length - cut)); break; } catch (e) { /* trailing end-of-line before endstream: retry shorter */ } } data = ok; } else if (/\/Filter/.test(dict)) data = null; }
+      objs.set(+mm[1], { dict, text: data ? b2s(data) : '' }); }
+    // ToUnicode map of every font object
+    const cmapOf = new Map(), all = { m: new Map(), bytes: 1 };
+    for (const [id, o] of objs) { const t = /\/ToUnicode\s+(\d+)\s+0\s+R/.exec(o.dict); if (t && objs.get(+t[1]) && /begin(bfchar|bfrange)/.test(objs.get(+t[1]).text)) { const c = parseCmap(objs.get(+t[1]).text); cmapOf.set(id, c); c.m.forEach((v, k) => all.m.set(k, v)); all.bytes = Math.max(all.bytes, c.bytes); } }
+    // which fonts a page uses: resource name → font object
+    const fontsOf = pageDict => { const res = /\/Resources\s+(\d+)\s+0\s+R/.exec(pageDict), rd = res && objs.get(+res[1]) ? objs.get(+res[1]).dict : dictAfter(pageDict, '/Resources'); let fd = dictAfter(rd, '/Font'); const fr = !fd && /\/Font\s+(\d+)\s+0\s+R/.exec(rd); if (fr && objs.get(+fr[1])) fd = objs.get(+fr[1]).dict; const out = {}; for (const x of fd.matchAll(/\/([^\s\/\[\]()<>]+)\s+(\d+)\s+0\s+R/g)) out[x[1]] = +x[2]; return out; };
+    const streamFonts = new Map();
+    for (const [, o] of objs) if (/\/Type\s*\/Page\b(?!s)/.test(o.dict)) { const fm = fontsOf(o.dict), c = /\/Contents\s*(\[[^\]]*\]|\d+\s+0\s+R)/.exec(o.dict); if (c) for (const r of c[1].matchAll(/(\d+)\s+0\s+R/g)) streamFonts.set(+r[1], fm); }
+    let out = '';
+    for (const [id, o] of objs) { if (!/\bBT\b/.test(o.text) || !/T[jJ]/.test(o.text)) continue; const fm = streamFonts.get(id) || {}; let cur = all, last = '', pend = [], nums = [], size = 10, tx = 0, ty = 0;
+      const flush = () => { for (const p of pend) { let bytes; if (p.hex != null) bytes = hexStr(p.hex); else bytes = [...p.lit.replace(/\\(\r\n|\r|\n)/g, '').replace(/\\([nrtbf()\\]|[0-7]{1,3})/g, (x, c) => { const mp = { n: 10, r: 13, t: 9, b: 8, f: 12, '(': 40, ')': 41, '\\': 92 }; return String.fromCharCode(c in mp ? mp[c] : parseInt(c, 8) & 255); })].map(c => c.charCodeAt(0) & 255);
+          const n = cur.m.size ? cur.bytes : 1; if (!cur.m.size) { out += bytes.map(c => String.fromCharCode(c)).join(''); continue; }
+          for (let i = 0; i + n <= bytes.length; i += n) { let c = 0; for (let k = 0; k < n; k++) c = c << 8 | bytes[i + k]; out += cur.m.has(c) ? cur.m.get(c) : ''; } } pend = []; };
+      for (const x of o.text.matchAll(/\/([^\s\/\[\]()<>%]+)|\(((?:\\[\s\S]|[^\\()])*)\)|<([0-9A-Fa-f\s]*)>|(-?\d*\.?\d+)|([A-Za-z'"*]+)/g)) {
+        if (x[1] != null) last = x[1]; else if (x[2] != null) pend.push({ lit: x[2] }); else if (x[3] != null) pend.push({ hex: x[3] }); else if (x[4] != null) nums.push(+x[4]);
+        else { const op = x[5], n = nums; nums = [];
+          if (op === 'Tf') { size = Math.abs(n[n.length - 1]) || size; const fid = fm[last]; cur = fid && cmapOf.get(fid) ? cmapOf.get(fid) : (fid ? { m: new Map(), bytes: 1 } : all); pend = []; }
+          else if (op === 'Tj' || op === 'TJ') flush();
+          else if (op === "'" || op === '"') { flush(); out += '\n'; }
+          else if (op === 'BT') { flush(); tx = ty = 0; }
+          // a new line when the text moves vertically, a space when it jumps sideways by more than a glyph or so (browsers cut words into several runs)
+          else if (op === 'Td' || op === 'TD') { flush(); const dx = n[n.length - 2] || 0, dy = n[n.length - 1] || 0; tx += dx; ty += dy; out += Math.abs(dy) > 0.5 ? '\n' : Math.abs(dx) > 1.2 * size ? ' ' : ''; }
+          else if (op === 'Tm') { flush(); const e = n[4] || 0, f = n[5] || 0, dy = f - ty, dx = e - tx; tx = e; ty = f; out += Math.abs(dy) > 0.5 ? '\n' : Math.abs(dx) > 1.2 * size ? ' ' : ''; }
+          else if (op === 'T*') { flush(); out += '\n'; } } } flush(); out += '\n'; }
+    return out; };
+  // codes inside a text: alphanumeric words; "auto" keeps the most common length among words with a digit (the usual look of a voucher code)
+  const extractCodes = (text, len, needDigit) => { const toks = String(text || '').match(/[A-Za-z0-9]+/g) || [];
+    let cand = toks.filter(t => t.length >= 4 && t.length <= 20 && (!needDigit || /\d/.test(t))), L = +len || 0;
+    // distinct words only: a price printed on every ticket must not win
+    if (!L) { const cnt = {}; [...new Set(cand.map(t => t.toUpperCase()))].forEach(t => { cnt[t.length] = (cnt[t.length] || 0) + 1; }); L = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || a - b)[0] || 0; }
+    cand = cand.filter(t => t.length === L); const seen = new Set(), codes = []; for (const t of cand) { const k = t.toUpperCase(); if (!seen.has(k)) { seen.add(k); codes.push(t); } }
+    return { codes, len: L, total: cand.length }; };
+  // new lot made of imported codes: already in the router, so sellable at once; never printed or removed from the router by this application
+  const importLot = (f, codes, dest, src) => { const d = new Date(), pre = 'IMP-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-'; let n = db.lots.filter(l => l.id.startsWith(pre)).length + 1; while (db.lots.some(l => l.id === pre + pad2(n))) n++;
+    const id = pre + pad2(n), t0 = Date.now(); db.lots.push({ id, ts: t0, fid: f.id, n: codes.length, imported: true, importedAt: t0, dest: dest === 'paper' ? 'paper' : 'app', ver: 2, ext: true, src: String(src || '').slice(0, 80) });
+    codes.forEach((code, i) => db.tickets.push({ id: code, code, ts: t0 + i, fid: f.id, lot: id, status: 'stock' })); save(); return id; };
+  const impOpen = () => { const imp = { txt: '', name: '' }, f0 = db.forfaits.find(x => x.id === st.tfid) || db.forfaits[0];
+    modal('Importer des tickets', `<p class="mut" style="margin-top:0">Tickets créés par une autre application et déjà enregistrés dans le routeur : ils deviennent du stock vendable ici, sans fichier .rsc. Choisissez le fichier (PDF, CSV ou texte) ou collez les codes.</p>
+      ${isOwner() && sitesReg().list.length > 1 ? `<label>Site qui reçoit les tickets</label><select id="im_site">${sitesReg().list.map(x => `<option value="${esc(x.id)}" ${x.id === sitesReg().active ? 'selected' : ''}>${esc(x.id === sitesReg().active ? db.name : x.name || 'Site sans nom')}</option>`).join('')}</select>` : ''}
+      <label>Forfait de ces tickets</label><select id="im_f">${db.forfaits.map(x => `<option value="${esc(x.id)}" ${x.id === f0.id ? 'selected' : ''}>${esc(x.nom)} (${esc(x.duree)})</option>`).join('')}</select>
+      <label>Destination</label><select id="im_dest"><option value="app">📱 Vente dans l'application (le code s'affiche au client)</option><option value="paper">🖨️ Tickets papier déjà imprimés</option></select>
+      <label>Fichier (PDF, CSV, TXT)</label><input type="file" id="im_file" accept=".pdf,.csv,.txt,.tsv,application/pdf,text/*">
+      <label>… ou codes collés (un par ligne)</label><textarea id="im_txt" rows="3" style="width:100%;font-family:monospace" placeholder="AB12CD&#10;XY98ZT"></textarea>
+      <div style="display:flex;gap:10px;align-items:end"><div style="flex:1"><label>Longueur du code (0 = automatique)</label><input id="im_len" type="number" inputmode="numeric" min="0" max="20" value="0"></div><label style="display:flex;gap:6px;align-items:center;margin-bottom:12px"><input type="checkbox" id="im_dig" style="width:auto;margin:0" checked> avec un chiffre</label></div>
+      <div id="im_prev" class="mut" style="min-height:3em">Aucun fichier lu.</div>`,
+      () => { const r = imPrev(); if (!r || !r.fresh.length) { toast('Aucun nouveau code à importer'); return false; } const f = db.forfaits.find(x => x.id === $('im_f').value); if (!f) return false;
+        const id = importLot(f, r.fresh, $('im_dest').value, imp.name); draw(); toast(`Lot ${id} : ${r.fresh.length} tickets importés, en vente tout de suite`); }, 'Importer');
+    const imPrev = () => { const txt = imp.txt + '\n' + $('im_txt').value, r = extractCodes(txt, $('im_len').value, $('im_dig').checked), known = new Set(knownCodes());
+      r.fresh = r.codes.filter(c => !known.has(c.toUpperCase())); r.dup = r.codes.length - r.fresh.length;
+      $('im_prev').innerHTML = imp.err ? `<span class="bad">${esc(imp.err)}</span>` : r.codes.length ? `<b class="ok">${r.codes.length} code(s) de ${r.len} caractères trouvés</b> · ${r.fresh.length} nouveau(x)${r.dup ? `, <span class="warn">${r.dup} déjà dans l'application (ignorés)</span>` : ''}<br><span style="font-family:monospace">${r.fresh.slice(0, 6).map(esc).join(' · ')}${r.fresh.length > 6 ? ' …' : ''}</span>` : (imp.name || $('im_txt').value.trim()) ? '<span class="warn">Aucun code reconnu. Si le PDF ne contient que des images (QR code), collez les codes ou envoyez un export CSV de l\'autre application ; sinon réglez la longueur du code.</span>' : 'Aucun fichier lu.';
+      return r; };
+    // the manager picks another site: the app switches to it (each site keeps its own tickets) and the window opens again there
+    if ($('im_site')) $('im_site').onchange = () => { try { sessionStorage.setItem('wifizone-imp-open', '1'); } catch (e) {} A.siteopen($('im_site').value); };
+    $('im_file').onchange = async () => { const fl = $('im_file').files[0]; imp.err = ''; imp.txt = ''; imp.name = fl ? fl.name : ''; if (fl) { try { imp.txt = /\.pdf$/i.test(fl.name) || fl.type === 'application/pdf' ? await pdfText(await fl.arrayBuffer()) : await fl.text(); } catch (e) { imp.err = 'Lecture impossible : ' + e.message; } } imPrev(); };
+    ['im_txt', 'im_len', 'im_dig'].forEach(i => { $(i).oninput = imPrev; $(i).onchange = imPrev; });
+  };
+  window.WZTK.imp = { pdfText, extractCodes };
   // ---------- « Retrouver un code » and the lot list ----------
   const tkState = t => { const l = db.lots.find(x => x.id === t.lot);
     if (t.status === 'sold') return { cls: 'ok', txt: 'Vendu' + (t.soldAt ? ' le ' + tkTime(t.soldAt) : '') };
@@ -570,10 +649,10 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
     return `<div class="row" style="flex-wrap:wrap"><div class="g"><b>${esc(l.id)} · ${esc(lf.nom)} × ${l.n} <span class="mut">${l.dest === 'paper' ? '🖨️ papier' : '📱 application'}</span></b><small>généré le ${when(l.ts)} · ${left} restant(s), ${tk.length - left} vendu(s)</small>
       <div style="margin-top:4px"><b style="color:${col}">${esc(S.txt)}</b><small>${l.importedAt && !legacy ? ' · vérifié le ' + when(l.importedAt) : ''}${l.printedAt ? ' · imprimé le ' + when(l.printedAt) : ''}</small></div>
       ${legacy && !l.noSell ? `<label style="display:flex;gap:8px;align-items:center;margin-top:6px;color:${l.imported === false ? 'var(--warn)' : 'var(--ok)'}"><input type="checkbox" style="width:auto;margin:0" data-a="lotimp" data-v="${esc(l.id)}" ${l.imported === false ? '' : 'checked'}> ${l.imported === false ? 'À importer dans le routeur' : 'Importé dans le routeur'}</label>` : ''}
-      ${l.dest === 'paper' && blk ? `<small class="warn" style="display:block;margin-top:4px">🖨️ Impression bloquée : ${esc(blk)}</small>` : ''}</div>
-      <div class="bar" style="margin:0"><button class="btn sm sec" data-a="lotrsc" data-v="${esc(l.id)}">⬇ .rsc</button>
+      ${l.ext ? `<small class="mut" style="display:block;margin-top:4px">📥 Importé${l.src ? ' de ' + esc(l.src) : ''} : déjà dans le routeur</small>` : l.dest === 'paper' && blk ? `<small class="warn" style="display:block;margin-top:4px">🖨️ Impression bloquée : ${esc(blk)}</small>` : ''}</div>
+      <div class="bar" style="margin:0">${l.ext ? '' : `<button class="btn sm sec" data-a="lotrsc" data-v="${esc(l.id)}">⬇ .rsc</button>`}
         ${!legacy && l.imported === false ? `<button class="btn sm" data-a="lotverif" data-v="${esc(l.id)}">✅ Vérifier</button>` : ''}
-        ${l.dest === 'paper' ? `<button class="btn sm sec" data-a="lotprint" data-v="${esc(l.id)}" ${blk ? 'disabled style="opacity:.4" title="' + esc(blk) + '"' : ''}>🖨️</button>` : ''}
+        ${l.dest === 'paper' && !l.ext ? `<button class="btn sm sec" data-a="lotprint" data-v="${esc(l.id)}" ${blk ? 'disabled style="opacity:.4" title="' + esc(blk) + '"' : ''}>🖨️</button>` : ''}
         ${legacy ? `<button class="btn sm sec" data-a="lotnosell" data-v="${esc(l.id)}">${l.noSell ? 'Remettre en vente' : 'Ne plus vendre'}</button>` : ''}
         <button class="btn sm sec" data-a="lotcsv" data-v="${esc(l.id)}">CSV</button><button class="btn sm sec" data-a="lotdel" data-v="${esc(l.id)}" title="Supprimer ce lot" ${tk.length - left ? 'disabled style="opacity:.4"' : ''}>🗑</button></div></div>`; };
   views.tix = () => {
@@ -585,6 +664,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
         <label>Destination des tickets</label><select id="t_dest"><option value="app" ${st.tdest !== 'paper' ? 'selected' : ''}>📱 Vente dans l'application (le code s'affiche au client)</option><option value="paper" ${st.tdest === 'paper' ? 'selected' : ''}>🖨️ Tickets papier (à imprimer et vendre à la main)</option></select>
         <label>Nombre de tickets (1 à 300)</label><input id="t_n" type="number" inputmode="numeric" min="1" max="300" value="${st.tn}">
         <button class="btn full" data-a="genlot">🎟 Générer le lot</button>
+        <button class="btn sec full" data-a="impopen" style="margin-top:8px">📥 Importer des tickets d'une autre application</button>
         <p class="mut" style="margin-bottom:0">Après la génération : (1) importez le fichier <b>.rsc</b> dans le routeur (Winbox → Files → glisser le fichier → New Terminal : <code>/import file-name=…</code>), (2) importez de la même façon le <b>fichier de vérification</b>, (3) collez son résultat avec « ✅ Vérifier ». Le lot n'est vendu et imprimable qu'ensuite.</p></div>
       <h2>Stock</h2><div class="card">${db.forfaits.map(x => { const n = stockOf(x.id).length, low = hasLots(x.id) && n < (db.seuil || 0); return `<div class="row"><div class="g"><b><span class="badge" style="background:${fcol(x)}">${esc(x.letter)}</span> ${esc(x.nom)}</b><small>${esc(x.duree)} · profil ${esc(x.profil || '—')}${upt(x.limite) ? ' · limite ' + esc(upt(x.limite)) : ''}${hasPaper(x.id) ? ` · 🖨️ papier : <b>${paperOf(x.id).length}</b>` : ''}</small></div><b class="${low ? 'bad' : n ? 'ok' : ''}">${n} ticket(s)${low ? ' ⚠' : ''}${pendingOf(x.id) ? `<small style="font-weight:400" class="warn">+ ${pendingOf(x.id)} à importer</small>` : ''}</b></div>`; }).join('')}</div>
       <button class="btn sec full" data-a="tab" data-v="free" style="margin:0 0 12px">🔎 Voir les tickets non utilisés (${db.tickets.filter(t => t.status === 'stock').length}) et vendus (${db.tickets.filter(t => t.status === 'sold').length})</button>
@@ -1516,6 +1596,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
         () => { const r = parseVerif($('vf_txt').value, l); if (!r.ok) { $('vf_msg').textContent = r.msg; return false; }
           l.imported = true; l.importedAt = l.verifiedAt = Date.now(); save(); draw(); toast(`Lot ${l.id} vérifié (${r.n}/${r.t}) : ses tickets sont en vente`); }, 'Valider le lot');
       $('vf_dl').onclick = () => download(verifName(l), verifOf(l), 'text/plain;charset=utf-8'); },
+    impopen: () => impOpen(),
     lotnosell: v => { const l = db.lots.find(x => x.id === v); if (!l || !lotLegacy(l)) return; l.noSell = !l.noSell; if (!l.noSell) delete l.noSell; save(); draw(); toast(l.noSell ? 'Lot marqué « ancien lot – ne plus vendre »' : 'Lot remis en vente'); },
     oldall: () => { const o = db.lots.filter(l => lotLegacy(l) && !l.noSell); if (!o.length) return;
       if (!confirm(`Marquer ${o.length} ancien(s) lot(s) « ne plus vendre » ? Rien n'est supprimé : leurs tickets ne seront plus donnés ni imprimés, et vous pouvez les remettre en vente lot par lot.\n\nAssurez-vous d'avoir généré de nouveaux lots avant, sinon plus aucun ticket n'est vendable.`)) return;
@@ -1526,7 +1607,7 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
     // delete a lot nothing was sold from; if it was imported into the router, a cleanup .rsc removes its codes there too
     lotdel: v => { const l = db.lots.find(x => x.id === v); if (!l) return; const f = db.forfaits.find(x => x.id === l.fid) || { nom: 'forfait' }, tk = lotCodes(l.id);
       if (tk.some(t => t.status === 'sold')) return toast(`Impossible : ${tk.filter(t => t.status === 'sold').length} ticket(s) de ce lot sont déjà vendus`);
-      const inRouter = l.imported !== false;
+      const inRouter = l.imported !== false && !l.ext; // imported lots belong to the other application: never remove them from the router
       if (!confirm(`Supprimer le lot ${f.nom} × ${tk.length} ? Ses codes seront retirés de l'application (et des autres appareils synchronisés).${inRouter ? '\n\nCe lot a été importé dans le routeur : un fichier de nettoyage .rsc va être téléchargé. Importez-le dans le routeur pour y supprimer aussi ces codes.' : ''}`)) return;
       if (inRouter) download(safeFile("supprimer-lot", f.nom, l.id) + ".rsc", ['# Suppression du lot ' + l.id + ' - ' + f.nom + ' - ' + tk.length + ' tickets', ...tk.map(t => `/ip hotspot user remove [find where name=${t.code}]`)].join('\n') + '\n', 'text/plain;charset=utf-8');
       db.tickets = db.tickets.filter(t => t.lot !== l.id); db.lots = db.lots.filter(x => x !== l); save(); draw(); toast(inRouter ? 'Lot supprimé : importez le fichier de nettoyage dans le routeur' : 'Lot supprimé'); },
@@ -1612,6 +1693,8 @@ button.sbadge{cursor:pointer}.sbadge i{font-style:normal;width:22px;height:22px;
   // App shortcuts (long-press menu on Android): ?go=<screen>; an unknown screen is ignored and a profile without access falls back to Vendre after sign-in
   { const g = new URLSearchParams(location.search).get('go'); if (g && views[g] && g !== 'sales') st.tab = g; }
   if (mgrOpen()) { me = managerMe(); mgrTouch(); lockEl.classList.remove('on'); draw(); } else { draw(); unlockScreen(); } if (cfg) schedule(1500);
+  // after the manager switched site from the import window: show the Tickets screen and open the window again
+  try { if (sessionStorage.getItem('wifizone-imp-open') === '1') { sessionStorage.removeItem('wifizone-imp-open'); if (isOwner() && views.tix) { st.tab = 'tix'; draw(); setTimeout(() => impOpen(), 300); } } } catch (e) {}
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     // a new version was installed in the background: offer to reload (the open page still shows the old one)
     let hadController = !!navigator.serviceWorker.controller;
